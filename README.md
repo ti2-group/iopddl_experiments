@@ -1,25 +1,21 @@
-# Supplement for Soft Constraints, Strong Solutions: Optimizing Intra-Operator Parallelism for Distributed Deep Learning
-
+# Scaling Intra-Operator Parallelism for Distributed Deep Learning
 
 ## Requirements
 
-You will need to install uv: [https://docs.astral.sh/uv/getting-started/installation/](https://docs.astral.sh/uv/getting-started/installation/)
-
-
-Afterwards to install the requirements, run:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run:
 
 ```bash
 uv sync
 ```
-To get the dependencies for the plots you will need LaTeX and run sync with `--all-groups`.
 
-To run python files with the correct venv you can use `uv run <script.py>`
+The plotting dependencies additionally require LaTeX and `uv sync --all-groups`.
+Run Python programs in the environment with `uv run <script.py>`.
 
 ## Experiments
 
 The competition results provided by the organizers are in the `iopddl_final_results.csv` file, which includes the scores for XLA.
 
-The [benchmark instances](https://github.com/google/iopddl/tree/main/benchmarks) need to be downloaded into a benchmarks folder on the same level as this folder. The benchmarks are not included in the supplement zip due to their size. You can do that with the following commands:
+The [benchmark instances](https://github.com/google/iopddl/tree/main/benchmarks) need to be downloaded into a benchmarks folder on the same level as this folder. The benchmarks are not included in this repository due to their size. You can do that with the following commands:
 
 ```
 wget https://github.com/google/iopddl/archive/refs/heads/main.zip
@@ -28,60 +24,53 @@ mv iopddl-main/benchmarks/ ./
 gzip -d benchmarks/*
 rm -r main.zip iopddl-main/
 ```
+### Adaptive node penalties and Lagrangian bundle baseline
 
+`lagrange_baseline_experiment` contains the  comparison between the
+adaptive node-penalty method and the Lagrangian proximal-bundle baseline. 
+
+See `lagrange_baseline_experiment/README.md` for reproduction instructions.
 
 ### Comparison with XLA
 
-Uses the data provided by the contest organizers and the median score  for V and W obtained in the convergence experiments using the fixed solver.
+This uses the data supplied by the contest organizers and the median scores for
+V and W obtained in the convergence experiments with the fixed solver.
 
 ### Convergence and ablation
 
-All relevent files are in the `convergence_and_ablation` folder. All experiments use the same base data, 10 runs with different seeds for each instance. The solver was modified to output more data, the modified main.cpp as well as a zipped linux binary are in the solver folder. 
-The experiments can be run with the provided bash scripts. 
+The files are in `convergence_and_ablation_experiment`. All experiments use ten
+seeds per instance. To run the node-specific penalty experiments:
 
-For the convergence and ablation of the node specific penalties, run:
 ```bash
-bash convergence_and_ablation.sh
+bash convergence_and_ablation_experiment/convergence_and_ablation.sh
 ```
 
-For the convergence of the global penalty, run:
+To run the global-penalty comparison:
+
 ```bash
-bash convergence_global_penalty.sh
+bash convergence_and_ablation_experiment/convergence_global_penalty.sh
 ```
 
-The solver outputs are included in the seed folder, e.g. for seed 1 in s1. Additionally, include the scripts to parse the solver outputs as well as the parsed data. 
+The directory includes solver logs, parsing scripts, and parsed data.
 
-###  Lower bounds
+### Lower bounds
 
-The lower bounds were generated with the python scripts in the 
-`lower_bounds` folder. They were primarily obtained using Toulbar2.
+The scripts in `lower_bounds` primarily use ToulBar2. Run its Lagrangian
+gradient-ascent calculation with:
 
-#### Toulbar2
-
-To run lagrange gradient ascent with moment use:
 ```bash
 uv run lower_bounds/toulbar_lagrange.py
 ```
 
-The benchmark file is selected based on a SLURM environment variable, but can also be passed as cli argument.
+The Gurobi variants require an academic or commercial Gurobi license:
 
-#### Gurobi
-To run gurobi you will need a license, which can be obtained for free for academic use.  
-
-```
-uv run lower_bounds/gurobi.py
-```
-
-The benchmark file is selected based on a SLURM environment variable, which is set in the `lower_bounds/gurobi.py` script.
-
-To improve the lower bounds found by toulbar use:
 ```bash
+uv run lower_bounds/gurobi.py
 uv run lower_bounds/gurobi_lagrange.py
 ```
 
-
-
-
+The benchmark can be selected via the Slurm environment or passed as a command
+line argument where supported.
 
 ## Solver
 
