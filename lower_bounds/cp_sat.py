@@ -208,8 +208,8 @@ def solve(problem, start, remaining, emit, evaluate):
         raise ValueError(error)
 
     solver = cp_model.CpSolver()
-    solver.parameters.num_workers = 24
-    solver.parameters.random_seed = 1
+    solver.parameters.num_workers = start["workers"]
+    solver.parameters.random_seed = start["solver_seed"]
     solver.parameters.absolute_gap_limit = 0
     solver.parameters.relative_gap_limit = 0
 

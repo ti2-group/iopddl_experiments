@@ -52,61 +52,89 @@ The directory includes solver logs, parsing scripts, and parsed data.
 
 ### Lower bounds
 
-[Results for A–Y](lower_bounds/bounds.csv) · [Per-instance logs](lower_bounds/logs)
+[Results](lower_bounds/bounds.csv) · [Settings by instance](lower_bounds/config.json) · [Logs](lower_bounds/logs)
 
-Run one benchmark by letter. The runner picks the recorded solver and
-configuration. The default budget is one hour per instance, including
-reading, validation, model construction and search. Compilation is separate.
+The first 25 entries of `lower_bounds/config.json` list the solver and
+settings for A–Y. Inspect them without loading a benchmark or building
+anything, then run one or more instances by letter.
 
 ```bash
+uv run --locked lower_bounds/run.py --show
+uv run --locked lower_bounds/run.py --show B J Y
 uv run --locked lower_bounds/run.py J
-```
-
-For the Toulbar2 instances, compile once using CMake 3.18+, a C++20 compiler,
-Python development headers and OpenMP. On macOS, install Homebrew libomp.
-The build uses the source already in `solver/toulbar`.
-
-```bash
-uv run --locked lower_bounds/run.py --build
 uv run --locked lower_bounds/run.py B G M
 uv run --locked lower_bounds/run.py --all
 ```
 
-Set `--benchmarks DIR` or `IOPDDL_BENCHMARK_DIR` to change the input directory.
-For a short test, add `--seconds 60`. New logs go to `lower_bounds/runs/`.
-Use `--output DIR` to keep different repetitions separate. A local `--all`
-also writes a CSV. To submit the same runs to Slurm, build on the target
-system and use the following commands. Run the summary after the arrays finish.
+Each instance gets one hour including input validation, model construction
+and search. For a short test, add `--seconds 60`. Set `--benchmarks DIR`
+or `IOPDDL_BENCHMARK_DIR` to change the input directory. New logs go to
+`lower_bounds/runs/`. Use `--output DIR` to keep repetitions separate.
+A local `--all` also writes a CSV.
+
+#### Toulbar2 installation
+
+CP-SAT runs need only `uv sync --locked`. The Toulbar2 runs use the
+`_toulbar` Python extension. The standalone `iopddl` executable is not required.
+Choose either of these installation methods.
+
+* **Precompiled.** Download the matching wheel from the
+  [GitHub release](https://github.com/ti2-group/iopddl_experiments/releases/tag/toulbar-v0.1.0).
+  Use `cp312` for CPython 3.12 or `cp313` for 3.13, and select Linux or macOS
+  on x86-64 or ARM64. Install the downloaded file from the repository root
+  with `uv pip install --target lower_bounds/build /path/to/your.whl`.
+  Each wheel links the bundled Toulbar2 library statically.
+* **From source.** If the extension is missing, the first Toulbar2 run
+  automatically builds it in `lower_bounds/build/` before starting the timer.
+  This requires CMake 3.18+, Python development headers and a C++20 compiler
+  (GCC or Clang). To build explicitly, run
+  `uv run --locked lower_bounds/run.py --build`.
+
+The runner checks `lower_bounds/build/` first, then the active Python environment.
+For Slurm, install or build on a compatible machine with a shared checkout
+and Python environment. The runner checks for the extension before submitting
+the arrays. Use `SBATCH_PARTITION` and `SBATCH_CONSTRAINT` for local scheduling.
+Run the summary command after the jobs finish.
 
 ```bash
 uv run --locked lower_bounds/run.py --all --slurm
 uv run --locked lower_bounds/run.py --summary
 ```
 
-The Slurm launcher separates the 24-core CP-SAT tasks from the single-core
-Toulbar2 tasks. It uses the current Python environment on the compute nodes.
-You can set `SBATCH_PARTITION` and `SBATCH_CONSTRAINT` for your cluster.
+#### Settings and starting plans
 
-#### Model and inputs
+* `instances` holds one entry per benchmark. `plan_seed` identifies the
+  archived node-penalty run. `solver_seed` is the seed passed to the bound
+  solver. CP-SAT uses 24 workers. Each Toulbar2 solve uses one process.
+* `inputs` stores the expected cost and SHA-256 digests of the benchmark
+  and starting vector. The runner reads the last strategy vector from
+  `convergence_and_ablation_experiment/s{plan_seed}/{instance}_solver.out`.
+  It verifies both digests, recomputes the original integer cost and checks
+  peak memory. Keep those committed logs intact. The starting vector is the
+  cheapest validated in-budget solution from ten Draco runs, with ties
+  broken by the smallest seed.
+* `prices` holds the sparse fixed-point multipliers as pairs of interval
+  index and nonnegative weight with denominator 2^48. Missing prices are zero.
+  No archived lower bound enters the solve.
 
-[solutions.json](lower_bounds/solutions.json) contains the node-penalty plan
-and its seed for each instance. The plan is the cheapest validated in-budget
-solution from ten Draco runs, with ties broken by the smallest seed. The
-runner checks the original input digest, integer cost and peak memory before
-using the plan as an upper bound. The file also holds the solver choice and,
-for Toulbar2, its fixed settings. No archived lower bound enters the solve.
+[CP-SAT](lower_bounds/cp_sat.py) uses OR-Tools 9.12.4544 with row and column
+marginal equalities on the edge variables and segment-tree memory constraints
+in bytes. The starting plan supplies a partial hint and an inclusive cutoff.
 
-* [CP-SAT](lower_bounds/cp_sat.py) uses OR-Tools 9.12.4544 with 24 workers
-  and seed 1. Each edge has row and column marginal equalities. A segment
-  tree enforces the memory limit in integer bytes. The seed plan supplies
-  a partial hint and an inclusive cost cutoff.
-* [Toulbar2](lower_bounds/toulbar.cpp) runs one fixed relaxation. Hard rows
-  are indexed by consecutive pairs of sorted lifetime endpoints. Each
-  remaining price is stored as an interval index and a nonnegative integer
-  weight with denominator 2^48. We round each node's additional cost down,
-  then subtract the floor of capacity times the sum of prices from each
-  dual bound. The upper bound is recomputed with the same priced costs.
-  A solved relaxation alone does not certify the full problem.
+[Toulbar2](lower_bounds/toulbar.cpp) runs the selected mode on one fixed
+relaxation. `hard_rows` indexes intervals between consecutive sorted
+lifetime endpoints, starting at zero. Other rows contribute prices to the
+node costs. We round these penalties down and subtract the floor of capacity
+times the sum of prices from each dual bound. The upper bound is recomputed
+with the same prices. Solving this relaxation alone does not certify the
+original optimum.
+
+| Mode | Instances | Settings |
+|---|---|---|
+| `trws` | B, G, T | TRW-S, up to 500 iterations for B and G or 10,000 for T |
+| `chain` | Y | TRW-S with chain ordering, up to 2,000 iterations |
+| `vac` | K, L, N, O, R, S, U, X | Root VAC, preprocessing threshold 1 |
+| `triangle` | M, W | Triangle preprocessing with parameter 64 |
 
 #### Reading the results
 

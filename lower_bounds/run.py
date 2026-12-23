@@ -4,11 +4,12 @@ from collections import defaultdict
 import csv
 import gzip
 import hashlib
-import importlib.machinery
+import importlib.util
 import json
 import os
 from pathlib import Path
 import resource
+import shutil
 import subprocess
 import sys
 import time
@@ -16,6 +17,7 @@ import time
 HERE = Path(__file__).resolve().parent
 INSTANCES = "ABCDEFGHIJKLMNOPQRSTUVWXY"
 DEFAULT_INPUT = HERE.parents[1] / "benchmarks"
+SEED_LOGS = HERE.parent / "convergence_and_ablation_experiment"
 FIELDS = ["instance", "solver", "seed", "lower_bound", "bound_s", "runtime_s",
           "limit_s", "status", "peak_rss_mib", "rss_source"]
 
@@ -38,6 +40,32 @@ def read_problem(directory, instance, expected_hash):
     if hashlib.sha256(raw).hexdigest() != expected_hash:
         raise ValueError(f"{path} differs from the original benchmark")
     return json.loads(raw)["problem"]
+
+
+def starting_plan(instance, config):
+    """Use the last strategy vector, ignoring intervening and trailing solver diagnostics."""
+    settings = config["instances"][instance]
+    expected = config["inputs"][instance]
+    log = SEED_LOGS / f"s{settings['plan_seed']}" / f"{instance}_solver.out"
+    last = None
+    with log.open("rb") as stream:
+        for line in stream:
+            if line.startswith(b"["):
+                last = line
+    if last is None:
+        raise ValueError(f"No strategy vector in {log}")
+    try:
+        plan = json.loads(last)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Malformed final strategy vector in {log}") from error
+    encoded = json.dumps(plan, separators=(",", ":")).encode()
+    if hashlib.sha256(encoded).hexdigest() != expected["plan_sha256"]:
+        raise ValueError(f"Final strategy vector in {log} differs from the published plan")
+    start = dict(settings, cost=expected["cost"], strategies=plan)
+    if settings["solver"] == "toulbar":
+        start["toulbar"] = dict(settings, seed=settings["solver_seed"],
+                                prices=config["prices"].get(instance, []))
+    return start
 
 
 def evaluate(problem, strategies):
@@ -66,14 +94,18 @@ def evaluate(problem, strategies):
 
 
 def build():
+    if not shutil.which("cmake"):
+        raise SystemExit("Install a Toulbar2 wheel from GitHub Releases or install CMake "
+                         "and a C++20 compiler. See README.md under Lower bounds.")
     dest = HERE / "build"
     subprocess.run(["cmake", "-S", HERE, "-B", dest, "-DCMAKE_BUILD_TYPE=Release",
                     f"-DPython_EXECUTABLE={sys.executable}"], check=True)
     subprocess.run(["cmake", "--build", dest, "-j", "4"], check=True)
 
 
-def run(instance, args, start, begin):
-    problem = read_problem(args.benchmarks, instance, start["sha256"])
+def run(instance, args, config, begin):
+    start = starting_plan(instance, config)
+    problem = read_problem(args.benchmarks, instance, config["inputs"][instance]["sha256"])
     if evaluate(problem, start["strategies"]) != start["cost"]:
         raise ValueError("Seed plan cost differs from the archived cost")
 
@@ -96,13 +128,12 @@ def run(instance, args, start, begin):
             best, reached = lower, round(elapsed, 6)
             write(event="bound", seconds=reached, lower=best, source=source, sweep=sweep)
 
-        info = dict(instance=instance, solver=start["solver"], seed=start["seed"], limit_s=args.seconds)
+        info = dict(instance=instance, solver=start["solver"], seed=start["plan_seed"], limit_s=args.seconds)
         write(event="start", **info, upper=start["cost"], job=os.getenv("SLURM_JOB_ID"))
         if start["solver"] == "cp_sat":
             from cp_sat import solve
             status = solve(problem, start, remaining, emit, evaluate)
         else:
-            sys.path.insert(0, str(HERE / "build"))
             import _toulbar
             status = _toulbar.solve(problem, start, remaining, emit)
         if reached is None:
@@ -136,6 +167,7 @@ def summarize(directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("instances", nargs="*", metavar="ID", help="One or more letters A–Y")
+    parser.add_argument("--show", action="store_true", help="Print settings without running a solver")
     parser.add_argument("--all", action="store_true", help="Run all 25 in order")
     parser.add_argument("--benchmarks", type=Path,
                         default=os.environ.get("IOPDDL_BENCHMARK_DIR", DEFAULT_INPUT))
@@ -151,34 +183,50 @@ def main():
         return summarize(args.output)
     if args.build:
         build()
-    if not args.instances and not args.all:
+    if not args.instances and not (args.all or args.show):
         if args.build:
             return
         parser.error("Provide instance letters or --all")
     if args.seconds <= 0 or (args.instances and args.all):
         parser.error("Use a positive timeout and either instance letters or --all")
-    ids = list(INSTANCES) if args.all else list(dict.fromkeys(i.upper() for i in args.instances))
+    ids = list(dict.fromkeys(i.upper() for i in args.instances)) or list(INSTANCES)
     if not set(ids) <= set(INSTANCES):
         parser.error("Instance letters must be A–Y")
     begin = time.monotonic()
-    solutions = json.loads((HERE / "solutions.json").read_bytes())
-    needs_toulbar = any(solutions[i]["solver"] == "toulbar" for i in ids)
-    if needs_toulbar and not any((HERE / "build" / ("_toulbar" + suffix)).is_file()
-                                 for suffix in importlib.machinery.EXTENSION_SUFFIXES):
-        parser.error("Compile Toulbar2 once with 'uv run lower_bounds/run.py --build'")
+    config = json.loads((HERE / "config.json").read_bytes())
+    settings = config["instances"]
+    if args.show:
+        for i in ids:
+            info = dict(settings[i])
+            if info["solver"] == "toulbar":
+                info["priced_rows"] = len(config["prices"].get(i, []))
+            print(i, json.dumps(info))
+        return
+
+    # A local build takes precedence over an installed wheel. Compile at most
+    # once, before the timer starts or the Slurm arrays are submitted.
+    sys.path.insert(0, str(HERE / "build"))
+    if any(settings[i]["solver"] == "toulbar" for i in ids):
+        if importlib.util.find_spec("_toulbar") is None:
+            build()
+            importlib.invalidate_caches()
+            begin = time.monotonic()
     options = ["--seconds", str(args.seconds), "--benchmarks", str(args.benchmarks.resolve()),
                "--output", str(args.output.resolve())]
     if args.slurm:
         args.output.mkdir(parents=True, exist_ok=True)
-        for solver, cpus, ram in (("toulbar", 1, "32G"), ("cp_sat", 24, "64G")):
-            indices = [str(INSTANCES.index(i)) for i in ids if solutions[i]["solver"] == solver]
-            if indices:
-                subprocess.run(["sbatch", f"--array={','.join(indices)}", f"--cpus-per-task={cpus}",
-                                f"--mem={ram}", f"--time={(args.seconds + 59) // 60 + 5}",
-                                f"--output={args.output}/slurm-%A_%a.out", HERE / "run.slurm",
-                                sys.executable, HERE / "run.py", *options], check=True)
+        arrays = defaultdict(list)
+        for i in ids:
+            cpus = settings[i].get("workers", 1)
+            ram = "32G" if settings[i]["solver"] == "toulbar" else "64G"
+            arrays[cpus, ram].append(str(INSTANCES.index(i)))
+        for (cpus, ram), indices in arrays.items():
+            subprocess.run(["sbatch", f"--array={','.join(indices)}", f"--cpus-per-task={cpus}",
+                            f"--mem={ram}", f"--time={(args.seconds + 59) // 60 + 5}",
+                            f"--output={args.output}/slurm-%A_%a.out", HERE / "run.slurm",
+                            sys.executable, HERE / "run.py", *options], check=True)
     elif len(ids) == 1:
-        run(ids[0], args, solutions[ids[0]], begin)
+        run(ids[0], args, config, begin)
     else:
         # Separate processes isolate the native global state and peak RSS.
         for instance in ids:
