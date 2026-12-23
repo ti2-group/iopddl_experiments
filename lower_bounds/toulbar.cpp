@@ -3,11 +3,12 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <algorithm>
-#include <csignal>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 #include <memory>
 #include <numeric>
 #include <sstream>
-#include <unistd.h>
 #include "toulbar2lib.hpp"
 
 namespace py = pybind11;
@@ -179,20 +180,37 @@ static std::string solve(py::dict problem, py::dict start, py::function remainin
     if (seconds <= 0) return "TIME_LIMIT";
     Progress progress{emit, cap, correction};
     current = &progress;
-    auto previous = std::signal(SIGALRM, timeOut);
-    struct Cleanup {
-        decltype(previous) handler;
-        ~Cleanup() {
-            alarm(0);
-            std::signal(SIGALRM, handler);
-            current = nullptr;
+    struct ResetProgress {
+        ~ResetProgress() { current = nullptr; }
+    } reset;
+    // The timer only touches the solver's atomic stop flag. This also works
+    // on Windows and leaves the Python process's signal handlers unchanged.
+    std::mutex mutex;
+    std::condition_variable wake;
+    bool done = false;
+    std::thread timer([&] {
+        std::unique_lock lock(mutex);
+        if (!wake.wait_for(lock, std::chrono::seconds(seconds), [&] { return done; }))
+            ToulBar2::interrupted = true;
+    });
+    auto stopTimer = [&] {
+        {
+            std::lock_guard lock(mutex);
+            done = true;
         }
-    } cleanup{previous};
+        wake.notify_one();
+        timer.join();
+    };
     ToulBar2::startCpuTime = cpuTime();
     ToulBar2::startRealTime = realTime();
-    alarm(seconds);
-    bool found = solver->solve();
-    alarm(0);
+    bool found;
+    try {
+        found = solver->solve();
+    } catch (...) {
+        stopTimer();
+        throw;
+    }
+    stopTimer();
     auto dual = solver->getDDualBound();
     if (!std::isfinite(dual) || dual < 0 || dual > cap || dual != std::floor(dual))
         throw std::runtime_error("Invalid final dual");

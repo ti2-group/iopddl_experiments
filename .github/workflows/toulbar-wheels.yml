@@ -1,0 +1,79 @@
+name: Toulbar2 wheels
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/toulbar-wheels.yml
+      - lower_bounds/CMakeLists.txt
+      - lower_bounds/toulbar.cpp
+      - lower_bounds/wheel/**
+      - solver/toulbar/**
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025, windows-11-arm]
+        python: ['3.12', '3.13']
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 3
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            lower_bounds
+            solver/toulbar
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Choose LLVM-MinGW for Windows (128-bit integers)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ARCH -eq 'ARM64') {
+            $arch = 'aarch64'
+            $sha = '229e7ee3a76c1a8a1814691508bbd1671976262f7b63b9c260aeac3bad047bc6'
+          } else {
+            $arch = 'x86_64'
+            $sha = '3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797'
+          }
+          $tool = "llvm-mingw-20261215-ucrt-$arch"
+          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$tool.zip" -OutFile compiler.zip
+          if ((Get-FileHash compiler.zip).Hash -ne $sha) { throw 'Unexpected compiler archive' }
+          7z x compiler.zip -oC:\llvm -bso0
+          "C:\llvm\$tool\bin" >> $env:GITHUB_PATH
+          "CXX=C:/llvm/$tool/bin/clang++.exe" >> $env:GITHUB_ENV
+          "CMAKE_GENERATOR=Ninja" >> $env:GITHUB_ENV
+      - name: Build native manylinux wheel
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          arch=$(uname -m)
+          python_version=${{ matrix.python }}
+          abi=cp${python_version/./}
+          docker run --rm -v "$PWD:/src" -w /src -e CMAKE_BUILD_PARALLEL_LEVEL -e abi -e arch \
+            "quay.io/pypa/manylinux_2_28_$arch" bash -ec '
+              /opt/python/$abi-$abi/bin/python -m pip wheel --no-deps ./lower_bounds/wheel -w /tmp/wheels
+              auditwheel repair --plat manylinux_2_28_$arch /tmp/wheels/*.whl -w dist
+            '
+      - name: Build native wheel
+        if: runner.os != 'Linux'
+        run: python -m pip wheel --no-deps ./lower_bounds/wheel -w dist
+      - name: Test the installed wheel
+        shell: bash
+        run: |
+          python -m pip install --no-deps dist/*.whl
+          python lower_bounds/wheel/test_wheel.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}-${{ matrix.python }}
+          path: dist/*.whl
+          if-no-files-found: error
