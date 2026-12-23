@@ -20,9 +20,7 @@ target_compile_definitions(toulbar PUBLIC IOPDDL_BOUNDS LONGDOUBLE_PROB LONGLONG
 
 pybind11_add_module(_toulbar NO_EXTRAS toulbar.cpp)
 target_link_libraries(_toulbar PRIVATE toulbar Threads::Threads)
-if(MINGW)
-    target_link_options(_toulbar PRIVATE -static)
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_options(_toulbar PRIVATE -static-libgcc -static-libstdc++)
 endif()
 install(TARGETS _toulbar LIBRARY DESTINATION . RUNTIME DESTINATION .)
