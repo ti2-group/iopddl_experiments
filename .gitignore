@@ -1,0 +1,6 @@
+.DS_Store
+.venv/
+__pycache__/
+lower_bounds/build/
+lower_bounds/runs/
+slurm-*.out

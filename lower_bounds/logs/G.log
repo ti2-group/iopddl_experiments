@@ -1,0 +1,4 @@
+{"event":"start","instance":"G","solver":"toulbar","seed":1,"limit_s":3600,"upper":217039,"job":"9543646","slurm_step":"9543551_18.0","priced_cap":217039,"correction":0,"rss_replay_job":"9543841"}
+{"event":"bound","seconds":7.059533,"lower":29131,"source":"root","sweep":0}
+{"event":"bound","seconds":7.065846,"lower":217039,"source":"trws","sweep":1}
+{"event":"result","instance":"G","solver":"toulbar","seed":1,"limit_s":3600,"lower_bound":217039,"bound_s":7.065846,"runtime_s":7.081574,"status":"RELAXATION_SOLVED","peak_rss_mib":51.24,"rss_source":"replay"}

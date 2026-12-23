@@ -1,0 +1,61 @@
+name: Toulbar2 wheels
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/toulbar-wheels.yml
+      - lower_bounds/CMakeLists.txt
+      - lower_bounds/toulbar.cpp
+      - lower_bounds/wheel/**
+      - solver/toulbar/**
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15]
+        python: ['3.12', '3.13']
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 3
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            lower_bounds
+            solver/toulbar
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build native manylinux wheel
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          arch=$(uname -m)
+          python_version=${{ matrix.python }}
+          abi=cp${python_version/./}
+          docker run --rm -v "$PWD:/src" -w /src -e CMAKE_BUILD_PARALLEL_LEVEL -e abi="$abi" -e arch="$arch" \
+            "quay.io/pypa/manylinux_2_28_$arch" bash -ec '
+              /opt/python/$abi-$abi/bin/python -m pip wheel --no-deps ./lower_bounds/wheel -w /tmp/wheels
+              auditwheel repair --plat manylinux_2_28_$arch /tmp/wheels/*.whl -w dist
+            '
+      - name: Build native wheel
+        if: runner.os == 'macOS'
+        run: python -m pip wheel --no-deps ./lower_bounds/wheel -w dist
+      - name: Test the installed wheel
+        shell: bash
+        run: |
+          python -m pip install --no-deps dist/*.whl
+          python lower_bounds/wheel/test_wheel.py
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wheel-${{ matrix.os }}-${{ matrix.python }}
+          path: dist/*.whl
+          if-no-files-found: error

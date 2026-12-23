@@ -1,0 +1,3 @@
+{"event":"start","instance":"M","solver":"toulbar","seed":1457,"limit_s":3600,"upper":49928157537,"job":"9543571","slurm_step":"9543551_12.0","priced_cap":52463920216,"correction":2554929923,"rss_replay_job":"9543838"}
+{"event":"bound","seconds":13.182573,"lower":49899554007,"source":"global","sweep":0}
+{"event":"result","instance":"M","solver":"toulbar","seed":1457,"limit_s":3600,"lower_bound":49899554007,"bound_s":13.182573,"runtime_s":13.332446,"status":"RELAXATION_SOLVED","peak_rss_mib":417.1,"rss_source":"replay"}
