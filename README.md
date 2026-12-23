@@ -76,19 +76,21 @@ A local `--all` also writes a CSV.
 
 CP-SAT runs need only `uv sync --locked`. The Toulbar2 runs use the
 `_toulbar` Python extension. The standalone `iopddl` executable is not required.
-Choose either of these installation methods.
+For CPython 3.12 or 3.13 on Linux or macOS (x86-64 or ARM64), let uv pick
+the matching [precompiled wheel](https://github.com/ti2-group/iopddl_experiments/releases/tag/toulbar-v0.1.0).
+Run this once from the repository root after syncing the environment.
 
-* **Precompiled.** Download the matching wheel from the
-  [GitHub release](https://github.com/ti2-group/iopddl_experiments/releases/tag/toulbar-v0.1.0).
-  Use `cp312` for CPython 3.12 or `cp313` for 3.13, and select Linux or macOS
-  on x86-64 or ARM64. Install the downloaded file from the repository root
-  with `uv pip install --target lower_bounds/build /path/to/your.whl`.
-  Each wheel links the bundled Toulbar2 library statically.
-* **From source.** If the extension is missing, the first Toulbar2 run
-  automatically builds it in `lower_bounds/build/` before starting the timer.
-  This requires CMake 3.18+, Python development headers and a C++20 compiler
-  (GCC or Clang). To build explicitly, run
-  `uv run --locked lower_bounds/run.py --build`.
+```bash
+uv pip install --target lower_bounds/build --no-index \
+  --find-links https://github.com/ti2-group/iopddl_experiments/releases/expanded_assets/toulbar-v0.1.0 \
+  iopddl-toulbar==0.1.0
+```
+
+The wheels link the bundled Toulbar2 library statically. To use the bundled
+source instead, skip the wheel installation. The first Toulbar2 run will
+automatically compile the extension before starting the timer. This requires
+CMake 3.18+, Python development headers and a C++20 compiler (GCC or Clang).
+To build explicitly, run `uv run --locked lower_bounds/run.py --build`.
 
 The runner checks `lower_bounds/build/` first, then the active Python environment.
 For Slurm, install or build on a compatible machine with a shared checkout
