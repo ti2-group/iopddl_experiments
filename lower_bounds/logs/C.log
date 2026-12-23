@@ -1,0 +1,17 @@
+{"event":"start","instance":"C","solver":"cp_sat","seed":1,"limit_s":3600,"upper":84102445244,"job":"9543686","slurm_step":"9543550_22.0","rss_replay_job":"9543843"}
+{"event":"bound","seconds":19.729471,"lower":66389678196,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":21.124537,"lower":66392765220,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":21.180404,"lower":73720401265,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":21.531601,"lower":73720402040,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":21.732547,"lower":73770891382,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":22.04191,"lower":73984484796,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":22.30861,"lower":74091465995,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":22.644743,"lower":74091466013,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":22.943326,"lower":74532157540,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":23.208772,"lower":74535619520,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":23.741498,"lower":81078352595,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":24.25823,"lower":84037257756,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":24.869801,"lower":84102392473,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":24.91471,"lower":84102392578,"source":"cp_sat","sweep":0}
+{"event":"bound","seconds":26.406271,"lower":84102392579,"source":"response","sweep":0}
+{"event":"result","instance":"C","solver":"cp_sat","seed":1,"limit_s":3600,"lower_bound":84102392579,"bound_s":26.406271,"runtime_s":26.571297,"status":"OPTIMAL","peak_rss_mib":4169.44,"rss_source":"replay"}

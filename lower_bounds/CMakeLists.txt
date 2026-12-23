@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.18)
+project(iopddl_bounds LANGUAGES CXX)
+
+find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
+execute_process(COMMAND "${Python_EXECUTABLE}" -m pybind11 --cmakedir
+    OUTPUT_VARIABLE pybind11_DIR OUTPUT_STRIP_TRAILING_WHITESPACE)
+find_package(pybind11 CONFIG REQUIRED)
+
+# Use the solver already distributed with the experiments.
+set(tb "${CMAKE_CURRENT_SOURCE_DIR}/../solver/toulbar")
+set(My_Source "${tb}/src")
+include("${tb}/cmake-script/source_files.cmake")
+pybind11_add_module(_toulbar NO_EXTRAS toulbar.cpp ${LIBTB2FILES})
+target_compile_features(_toulbar PRIVATE cxx_std_20)
+target_include_directories(_toulbar PRIVATE "${My_Source}")
+target_compile_definitions(_toulbar PRIVATE IOPDDL_BOUNDS LONGDOUBLE_PROB LONGLONG_COST WCSPFORMATONLY Boost=OFF)
+if(APPLE)
+    find_path(OMP_DIR omp.h HINTS /opt/homebrew/opt/libomp/include /usr/local/opt/libomp/include REQUIRED)
+    find_library(OMP_LIB omp HINTS /opt/homebrew/opt/libomp/lib /usr/local/opt/libomp/lib REQUIRED)
+    target_include_directories(_toulbar SYSTEM PRIVATE "${OMP_DIR}")
+    target_compile_options(_toulbar PRIVATE -Xclang -fopenmp)
+    target_link_libraries(_toulbar PRIVATE "${OMP_LIB}")
+else()
+    find_package(OpenMP REQUIRED)
+    target_link_libraries(_toulbar PRIVATE OpenMP::OpenMP_CXX)
+endif()

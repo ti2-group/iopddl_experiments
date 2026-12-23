@@ -2,28 +2,25 @@
 
 ## Requirements
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run:
-
-```bash
-uv sync
-```
-
-The plotting dependencies additionally require LaTeX and `uv sync --all-groups`.
-Run Python programs in the environment with `uv run <script.py>`.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run
+`uv sync --locked` from the repository root. For the plotting notebook, also
+install LaTeX and run `uv sync --locked --extra plots`.
 
 ## Experiments
 
-The competition results provided by the organizers are in the `iopddl_final_results.csv` file, which includes the scores for XLA.
+The organizers' competition results are in `iopddl_final_results.csv`.
+Download the [benchmark instances](https://github.com/google/iopddl/tree/main/benchmarks)
+to `../benchmarks` alongside this repository. For example, from the repository root
 
-The [benchmark instances](https://github.com/google/iopddl/tree/main/benchmarks) need to be downloaded into a benchmarks folder on the same level as this folder. The benchmarks are not included in this repository due to their size. You can do that with the following commands:
+```bash
+curl -fL https://github.com/google/iopddl/archive/refs/heads/main.zip -o iopddl-main.zip
+unzip iopddl-main.zip 'iopddl-main/benchmarks/*'
+mv iopddl-main/benchmarks ../benchmarks
+```
 
-```
-wget https://github.com/google/iopddl/archive/refs/heads/main.zip
-unzip main.zip
-mv iopddl-main/benchmarks/ ./
-gzip -d benchmarks/*
-rm -r main.zip iopddl-main/
-```
+The lower-bound runner reads JSON, gzip and zstd files directly. The other
+experiments may require decompressed JSON.
+
 ### Adaptive node penalties and Lagrangian bundle baseline
 
 `lagrange_baseline_experiment` contains the  comparison between the
@@ -55,22 +52,77 @@ The directory includes solver logs, parsing scripts, and parsed data.
 
 ### Lower bounds
 
-The scripts in `lower_bounds` primarily use ToulBar2. Run its Lagrangian
-gradient-ascent calculation with:
+[Results for A–Y](lower_bounds/bounds.csv) · [Per-instance logs](lower_bounds/logs)
+
+Run one benchmark by letter. The runner picks the recorded solver and
+configuration. The default budget is one hour per instance, including
+reading, validation, model construction and search. Compilation is separate.
 
 ```bash
-uv run lower_bounds/toulbar_lagrange.py
+uv run --locked lower_bounds/run.py J
 ```
 
-The Gurobi variants require an academic or commercial Gurobi license:
+For the Toulbar2 instances, compile once using CMake 3.18+, a C++20 compiler,
+Python development headers and OpenMP. On macOS, install Homebrew libomp.
+The build uses the source already in `solver/toulbar`.
 
 ```bash
-uv run lower_bounds/gurobi.py
-uv run lower_bounds/gurobi_lagrange.py
+uv run --locked lower_bounds/run.py --build
+uv run --locked lower_bounds/run.py B G M
+uv run --locked lower_bounds/run.py --all
 ```
 
-The benchmark can be selected via the Slurm environment or passed as a command
-line argument where supported.
+Set `--benchmarks DIR` or `IOPDDL_BENCHMARK_DIR` to change the input directory.
+For a short test, add `--seconds 60`. New logs go to `lower_bounds/runs/`.
+Use `--output DIR` to keep different repetitions separate. A local `--all`
+also writes a CSV. To submit the same runs to Slurm, build on the target
+system and use the following commands. Run the summary after the arrays finish.
+
+```bash
+uv run --locked lower_bounds/run.py --all --slurm
+uv run --locked lower_bounds/run.py --summary
+```
+
+The Slurm launcher separates the 24-core CP-SAT tasks from the single-core
+Toulbar2 tasks. It uses the current Python environment on the compute nodes.
+You can set `SBATCH_PARTITION` and `SBATCH_CONSTRAINT` for your cluster.
+
+#### Model and inputs
+
+[solutions.json](lower_bounds/solutions.json) contains the node-penalty plan
+and its seed for each instance. The plan is the cheapest validated in-budget
+solution from ten Draco runs, with ties broken by the smallest seed. The
+runner checks the original input digest, integer cost and peak memory before
+using the plan as an upper bound. The file also holds the solver choice and,
+for Toulbar2, its fixed settings. No archived lower bound enters the solve.
+
+* [CP-SAT](lower_bounds/cp_sat.py) uses OR-Tools 9.12.4544 with 24 workers
+  and seed 1. Each edge has row and column marginal equalities. A segment
+  tree enforces the memory limit in integer bytes. The seed plan supplies
+  a partial hint and an inclusive cost cutoff.
+* [Toulbar2](lower_bounds/toulbar.cpp) runs one fixed relaxation. Hard rows
+  are indexed by consecutive pairs of sorted lifetime endpoints. Each
+  remaining price is stored as an interval index and a nonnegative integer
+  weight with denominator 2^48. We round each node's additional cost down,
+  then subtract the floor of capacity times the sum of prices from each
+  dual bound. The upper bound is recomputed with the same priced costs.
+  A solved relaxation alone does not certify the full problem.
+
+#### Reading the results
+
+The CSV reports the time to the last improving bound (`bound_s`), total
+elapsed time (`runtime_s`), and the cutoff (`limit_s`), all in seconds.
+Only bounds observed within the cutoff count. Shutdown can take longer.
+The logs record the initial upper bound, successive dual improvements and
+the final result. `seed` identifies the starting plan. Solver seeds are
+separate. Parallel search and wall-clock limits can cause variation.
+
+The published runs used Intel Xeon Platinum 8360Y CPUs on Draco. Peak RSS
+is in MiB. `slurm` denotes the original job step's sampled MaxRSS. Slurm
+missed six short runs (A, B, C, G, M and P). Their `replay` values come
+from separate Draco runs using the released driver. Their bound and timing
+columns still refer to the original jobs. New runs measure peak process
+RSS with `getrusage`.
 
 ## Solver
 

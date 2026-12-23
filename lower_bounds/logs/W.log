@@ -1,0 +1,6 @@
+{"event":"start","instance":"W","solver":"toulbar","seed":2468,"limit_s":3600,"upper":12232848147582,"job":"9543561","slurm_step":"9543551_2.0","priced_cap":37948489954684,"correction":25894366098092}
+{"event":"bound","seconds":29.858762,"lower":5458407078656,"source":"root","sweep":0}
+{"event":"bound","seconds":31.26579,"lower":5656684733679,"source":"root","sweep":0}
+{"event":"bound","seconds":54.894923,"lower":11203248895604,"source":"root","sweep":0}
+{"event":"bound","seconds":57.904375,"lower":11245076149445,"source":"global","sweep":0}
+{"event":"result","instance":"W","solver":"toulbar","seed":2468,"limit_s":3600,"lower_bound":11245076149445,"bound_s":57.904375,"runtime_s":58.334933,"status":"RELAXATION_SOLVED","peak_rss_mib":4143.6,"rss_source":"slurm"}
