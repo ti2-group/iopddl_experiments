@@ -5,6 +5,9 @@ description = "IOPDDL solver experiments and lower-bound reproduction"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    """iopddl-toulbar==0.1.0; implementation_name == 'cpython' and python_version < '3.14' and (\
+        (sys_platform == 'darwin' and (platform_machine == 'x86_64' or platform_machine == 'arm64')) or \
+        (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')))""",
     "ortools==9.12.4544",
     "pybind11>=2.13",
 ]
@@ -19,3 +22,12 @@ plots = [
     "seaborn>=0.13.2",
     "statsmodels>=0.14.1",
 ]
+
+[tool.uv.sources]
+iopddl-toulbar = { index = "toulbar-wheels" }
+
+[[tool.uv.index]]
+name = "toulbar-wheels"
+url = "https://github.com/ti2-group/iopddl_experiments/releases/expanded_assets/toulbar-v0.1.0"
+format = "flat"
+explicit = true

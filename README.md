@@ -55,53 +55,60 @@ The directory includes solver logs, parsing scripts, and parsed data.
 [Results](lower_bounds/bounds.csv) · [Settings by instance](lower_bounds/config.json) · [Logs](lower_bounds/logs)
 
 The first 25 entries of `lower_bounds/config.json` list the solver and
-settings for A–Y. Inspect them without loading a benchmark or building
-anything, then run one or more instances by letter.
+settings for A–Y, you can display them with the show flag:
 
 ```bash
 uv run --locked lower_bounds/run.py --show
 uv run --locked lower_bounds/run.py --show B J Y
+```
+
+and run them with:
+
+```bash
 uv run --locked lower_bounds/run.py J
 uv run --locked lower_bounds/run.py B G M
 uv run --locked lower_bounds/run.py --all
 ```
 
-Each instance gets one hour including input validation, model construction
+Each instance got one hour including input validation, model construction
 and search. For a short test, add `--seconds 60`. Set `--benchmarks DIR`
 or `IOPDDL_BENCHMARK_DIR` to change the input directory. New logs go to
 `lower_bounds/runs/`. Use `--output DIR` to keep repetitions separate.
-A local `--all` also writes a CSV.
 
 #### Toulbar2 installation
 
-CP-SAT runs need only `uv sync --locked`. The Toulbar2 runs use the
-`_toulbar` Python extension. The standalone `iopddl` executable is not required.
-For CPython 3.12 or 3.13 on Linux or macOS (x86-64 or ARM64), let uv pick
-the matching [precompiled wheel](https://github.com/ti2-group/iopddl_experiments/releases/tag/toulbar-v0.1.0).
-Run this once from the repository root after syncing the environment.
+Run `uv sync --locked` from the repository root. On CPython 3.12 and 3.13
+for Linux (glibc 2.26+) and macOS (12+), uv installs the matching x86-64
+or ARM64 [Toulbar2 wheel](https://github.com/ti2-group/iopddl_experiments/releases/tag/toulbar-v0.1.0).
+The release index is used only for `iopddl-toulbar`. The wheel includes
+the solver, so no standalone executable or compiler is needed.
 
-```bash
-uv pip install --target lower_bounds/build --no-index \
-  --find-links https://github.com/ti2-group/iopddl_experiments/releases/expanded_assets/toulbar-v0.1.0 \
-  iopddl-toulbar==0.1.0
-```
+The runner prefers the installed wheel over an existing local build.
+To build and use the bundled source explicitly, run
+`uv run --locked lower_bounds/run.py --build B`. This requires CMake 3.18+,
+Python development headers and a C++20 compiler. If neither a wheel nor a
+local extension is installed, the runner builds it before starting the timer.
+To skip downloading the wheel for a source-only setup, use
+`uv sync --locked --no-install-package iopddl-toulbar` and
+`uv run --no-sync lower_bounds/run.py B`.
 
-The wheels link the bundled Toulbar2 library statically. To use the bundled
-source instead, skip the wheel installation. The first Toulbar2 run will
-automatically compile the extension before starting the timer. This requires
-CMake 3.18+, Python development headers and a C++20 compiler (GCC or Clang).
-To build explicitly, run `uv run --locked lower_bounds/run.py --build`.
+#### Running on Slurm
 
-The runner checks `lower_bounds/build/` first, then the active Python environment.
-For Slurm, install or build on a compatible machine with a shared checkout
-and Python environment. The runner checks for the extension before submitting
-the arrays. Use `SBATCH_PARTITION` and `SBATCH_CONSTRAINT` for local scheduling.
-Run the summary command after the jobs finish.
+Run the Python launcher from the repository root on the submission host.
+The compute nodes need access to the same checkout, Python environment,
+benchmark files and output directory.
 
 ```bash
 uv run --locked lower_bounds/run.py --all --slurm
-uv run --locked lower_bounds/run.py --summary
 ```
+
+The launcher groups instances by resource request. With the published settings,
+each CP-SAT task requests 24 CPUs and 64 GiB, and each Toulbar2 task requests
+one CPU and 32 GiB. The default Slurm time limit is 65 minutes, including
+five minutes for startup and cleanup outside the one-hour experiment budget.
+
+After the jobs finish, run `uv run --locked lower_bounds/run.py --summary`
+with the same `--output` directory to collect the logs into `bounds.csv`.
 
 #### Settings and starting plans
 

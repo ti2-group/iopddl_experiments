@@ -173,7 +173,7 @@ def main():
                         default=os.environ.get("IOPDDL_BENCHMARK_DIR", DEFAULT_INPUT))
     parser.add_argument("--output", type=Path, default=HERE / "runs", help="Log directory")
     parser.add_argument("--seconds", type=int, default=3600, help="Wall budget per instance")
-    parser.add_argument("--build", action="store_true", help="Compile the bundled Toulbar2 driver")
+    parser.add_argument("--build", action="store_true", help="Build and use the bundled Toulbar2 source")
     parser.add_argument("--summary", action="store_true", help="Collect finished logs into bounds.csv")
     parser.add_argument("--slurm", action="store_true", help="Submit the selected instances to Slurm")
     args = parser.parse_args()
@@ -183,6 +183,8 @@ def main():
         return summarize(args.output)
     if args.build:
         build()
+        # Propagate the explicit source selection to subprocesses and Slurm tasks.
+        os.environ["IOPDDL_TOULBAR_SOURCE"] = "1"
     if not args.instances and not (args.all or args.show):
         if args.build:
             return
@@ -203,10 +205,12 @@ def main():
             print(i, json.dumps(info))
         return
 
-    # A local build takes precedence over an installed wheel. Compile at most
-    # once, before the timer starts or the Slurm arrays are submitted.
-    sys.path.insert(0, str(HERE / "build"))
+    # Prefer the wheel installed by uv over any previous local build.
     if any(settings[i]["solver"] == "toulbar" for i in ids):
+        if os.environ.get("IOPDDL_TOULBAR_SOURCE") == "1":
+            sys.path.insert(0, str(HERE / "build"))
+        else:
+            sys.path.append(str(HERE / "build"))
         if importlib.util.find_spec("_toulbar") is None:
             build()
             importlib.invalidate_caches()
