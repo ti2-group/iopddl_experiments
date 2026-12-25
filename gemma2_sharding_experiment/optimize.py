@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import socket
 
-from experiment import ARMS, CHECKPOINTS, MESHES, SEEDS, SOLVERS, optimizer_for, save, trial_dir
+from experiment import ARMS, CHECKPOINTS, MESHES, SEEDS, SOLVERS, configure_runtime, optimizer_for, save, trial_dir
 
 
 def checkpoint_hash(path):
@@ -14,6 +14,7 @@ def checkpoint_hash(path):
 
 
 def prepare(args):
+    configure_runtime(args.mesh)
     from gemma import Workload
     import numpy as np
 
@@ -30,6 +31,8 @@ def prepare(args):
 
 
 def solve(args):
+    # This stage runs a host-only solver and never initializes CUDA.
+    os.environ.update(JAX_PLATFORMS="cpu", OMP_NUM_THREADS="8", OPENBLAS_NUM_THREADS="1")
     from jax_iopddl import ShardingProblem
 
     base = args.run / args.mesh / args.arm

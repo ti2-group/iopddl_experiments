@@ -43,6 +43,7 @@ gemma2 = [
     "numpy>=2.1; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
     "opt_einsum==3.4.0; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
     "scipy>=1.15; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "protobuf>=5.29.6; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
     "safetensors==0.8.0; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 

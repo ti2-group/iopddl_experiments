@@ -34,31 +34,64 @@ XLA model.
 The model input is a local checkpoint with `config.json` and the safetensors
 weights and index. Use the same frozen checkpoint on both machines. The
 `cost-model-*.json` files bundle the original price tables with the saved XLA
-CUDA target, allocator limit, mesh, axis names, and device order. Their prices
-are specific to the three listed placements.
+CUDA target, allocator limit, mesh, axis names, and device order. The target
+fields and price tables are JSON objects and arrays. Their prices are specific
+to the three listed placements.
 
-## Ara CPU optimization and GPU replay
+## Schedule the solves and GPU measurements
 
-```bash
-cp config.example.sh config.sh
-# Set the absolute paths for this installation in config.sh.
-bash schedule.sh config.sh /path/to/new-run
-```
-
-The first job exports all three meshes offline on the selected Ara CPU node. The solver array runs the full 120-trial matrix on that same configurable node, using up to two trials at a time by default. The script queues separate exclusive node292 and node290 replay arrays with dependencies on the CPU stage. The printed job IDs and Slurm logs are saved under `new-run/slurm/`.
-
-For Rubrecht, copy the completed results tree or its `2/` subtree to local storage and use a local config with the identical wheel bundle and checkpoint paths. Run a single verification or replay the complete two-GPU matrix. The script checks for existing GPU work and runs replays sequentially.
+On the submission host, load the site modules before submitting if the
+environment needs them. Use paths that the workers can read.
 
 ```bash
-bash verify_rubrecht.sh rubrecht-config.sh /path/to/local-run untied iopddl 1
-bash verify_rubrecht.sh rubrecht-config.sh /path/to/local-run
+cd gemma2_sharding_experiment
+/path/to/venv/bin/python schedule.py submit \
+  --run /shared/gemma-run --checkpoint /shared/gemma-2-27b-bnb-int8 \
+  --account inftheo --cpu-node node137 --gpu-4-node node292 --gpu-8-node node290
 ```
+
+Exports for all three meshes and all 120 solves use the selected CPU node. The four-
+and eight-GPU replays run in separate exclusive allocations after the solves.
+The scheduler saves job IDs and logs in `gemma-run/slurm/`. The batch file
+only launches the selected task. The Python driver applies the recorded
+CUDA compiler flags, V100 NCCL settings, and replay allocator settings
+before initializing JAX. CPU solves set CPU threading and have no CUDA
+runtime setup.
+
+## Replay two GPUs on a separate host
+
+Once the CPU solves finish, run the following from the two-GPU host. The
+SSH alias in `--from-run` identifies the machine where the solves wrote their
+results.
+
+```bash
+/path/to/venv/bin/python measure.py --mesh 2 \
+  --from-run ara:/shared/gemma-run --run /local/gemma-run \
+  --checkpoint /local/gemma-2-27b-bnb-int8
+```
+
+`--from-run` uses rsync to copy the saved assignments, solve summaries,
+and batch and checkpoint-verification files for this mesh. The native
+request, solver graph, and incumbent journals stay in the shared run.
+The local driver checks the GPUs before timing and replays cases sequentially.
+Add `--arm untied --solver iopddl --seed 1` for one case. Omit
+`--from-run` to reuse a local copy or replay a shared path directly.
 
 Replay compares the new compiler export with the saved solver graph, verifies the objective, hard pairs and live-node cap, then times two warmups and five synchronized steps from identical state. A compiled guard or allocator failure permits one latency-hiding retry. The selection rule uses solver objective and the memory guard. Every successful replay checks loss, gradient norm and all 322 adapter B matrices.
 
 ## CSV
 
-Run the analyzer on Ara or on a merged copy of the results tree that also contains the rubrecht measurements. It emits explicit rows for pending trials, missing plans, memory failures, and completed replays.
+Run the analyzer on the shared run or on a copy with the local measurements.
+To add the two-GPU measurements to the shared run, copy back just the replay
+outputs from the local host:
+
+```bash
+rsync -a --prune-empty-dirs --include='*/' --include='replay.json' \
+  --include='replay-*/***' --exclude='*' \
+  /local/gemma-run/2/ ara:/shared/gemma-run/2/
+```
+
+The analyzer emits explicit rows for pending trials, missing plans, memory failures, and completed replays.
 
 ```bash
 python analyze.py /path/to/run --output /path/to/results.csv

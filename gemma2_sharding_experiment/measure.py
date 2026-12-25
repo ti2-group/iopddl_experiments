@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Replay one saved plan on the matching GPU mesh without running a solver."""
+"""Fetch and replay saved plans on the matching GPU mesh."""
 import argparse
+from contextlib import contextmanager, nullcontext
+import fcntl
 import hashlib
 import math
 import os
@@ -9,10 +11,11 @@ import statistics
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 
 from experiment import (ARMS, CHECKPOINTS, GPU_BUDGETS, MESHES, SEEDS, SOLVERS,
-                        optimizer_for, read, save, trial_dir)
+                        case_iter, configure_runtime, optimizer_for, read, save, trial_dir)
 from optimize import checkpoint_hash
 
 
@@ -20,20 +23,18 @@ def sha(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
-MEMORY_ERRORS = ("compiled peak", "out of memory", "out_of_memory", "resource_exhausted")
+MEMORY_ERRORS = ("compiled peak", "memoryerror: compiled", "out of memory",
+                 "out_of_memory", "resource_exhausted")
 
 
 def gpu_step(args):
+    settings = configure_runtime(args.mesh, replay=True, scheduler=args.scheduler)
     import numpy as np
     from gemma import Workload
     from jax_iopddl import Assignment
 
     args.output.mkdir()
-    os.environ["JAX_PLATFORMS"] = "cuda"
-    os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "true"
-    os.environ["XLA_PYTHON_CLIENT_ALLOCATOR"] = "bfc"
-    if args.scheduler == "lhs":
-        os.environ["XLA_FLAGS"] = os.environ.get("XLA_FLAGS", "") + " --xla_gpu_enable_latency_hiding_scheduler=true"
+    save(args.output / "runtime.json", settings)
     import jax
 
     work = Workload(args.checkpoint)
@@ -79,11 +80,12 @@ def gpu_step(args):
 def measure_case(args):
     trial = trial_dir(args.run, args.mesh, args.arm, args.solver, args.seed)
     if not (trial / "solve.json").is_file():
-        raise FileNotFoundError(f"Missing solve results for {trial}")
+        print(f"Missing solve results for {trial}", file=sys.stderr)
+        return False
     solve = read(trial / "solve.json")
     if not solve["plans"]:
         print(f"No verified plan to replay for {trial}")
-        return
+        return True
     labels = [str(cutoff) for cutoff in CHECKPOINTS[args.solver]]
     if args.solver == "cp_sat":
         labels.append("returned")
@@ -126,6 +128,54 @@ def measure_case(args):
                                      "host": socket.gethostname(), "slurm_job_id": os.environ.get("SLURM_JOB_ID")})
         if result.returncode:
             failed = True
+    return not failed
+
+
+def fetch_replays(source, run, mesh):
+    """Copy the measured batch, solve summaries and portable assignments."""
+    destination = run / mesh
+    destination.mkdir(parents=True, exist_ok=True)
+    subprocess.run([
+        "rsync", "-a", "--protect-args", "--prune-empty-dirs",
+        "--exclude=problem/", "--exclude=journal/", "--exclude=replay-*/",
+        "--include=*/", "--include=inputs.json", "--include=batch.npz",
+        "--include=solve.json", "--include=assignment.json", "--exclude=*",
+        "--", f"{source.rstrip('/')}/{mesh}/", f"{destination}/",
+    ], check=True)
+
+
+@contextmanager
+def local_gpu_lock():
+    """Serialize local experiment replays across result directories."""
+    lock = Path(tempfile.gettempdir()) / f"gemma2-replay-{os.getuid()}.lock"
+    with lock.open("a") as stream:
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise RuntimeError("Another local Gemma replay is running") from error
+        yield
+
+
+def measure(args):
+    if args.from_run:
+        fetch_replays(args.from_run, args.run, args.mesh)
+    selection = (args.arm, args.solver, args.seed)
+    cases = ([selection] if all(selection) else
+             [(arm, solver, seed) for mesh, arm, solver, seed in case_iter() if mesh == args.mesh])
+    local = not os.environ.get("SLURM_JOB_ID")
+    failed = False
+    with local_gpu_lock() if local else nullcontext():
+        for arm, solver, seed in cases:
+            if local:
+                active = subprocess.check_output(
+                    ["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"],
+                    text=True,
+                )
+                if active.strip():
+                    raise RuntimeError("The local GPUs already have active compute processes")
+            case = argparse.Namespace(**(vars(args) | {"arm": arm, "solver": solver, "seed": seed}))
+            if not measure_case(case):
+                failed = True
     if failed:
         raise SystemExit(1)
 
@@ -135,6 +185,7 @@ def main():
     parser.add_argument("--mesh", choices=MESHES, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--run", type=Path)
+    parser.add_argument("--from-run", help="Copy replay inputs from HOST:/path/to/run")
     parser.add_argument("--arm", choices=ARMS)
     parser.add_argument("--solver", choices=SOLVERS)
     parser.add_argument("--seed", type=int, choices=SEEDS)
@@ -149,10 +200,12 @@ def main():
             setattr(args, name, value.resolve())
     if args.step:
         gpu_step(args)
-    elif not all((args.run, args.arm, args.solver, args.seed)):
-        parser.error("--run, --arm, --solver, and --seed are required")
+    elif args.run is None:
+        parser.error("--run is required")
+    elif any((args.arm, args.solver, args.seed)) and not all((args.arm, args.solver, args.seed)):
+        parser.error("Supply --arm, --solver, and --seed together for a single replay")
     else:
-        measure_case(args)
+        measure(args)
 
 
 if __name__ == "__main__":
