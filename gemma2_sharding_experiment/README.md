@@ -22,7 +22,7 @@ CUDA 12 bundle and verify its `SHA256SUMS` before installing the five wheels.
 ```bash
 module load intel/python/2025.0.0 nvidia/cuda/12.4.0
 UV_PROJECT_ENVIRONMENT=/path/to/venv uv sync --locked --only-group gemma2 --python 3.12
-uv pip install --python /path/to/venv/bin/python --no-deps /path/to/cuda12-bundle/*.whl
+uv pip install --python /path/to/venv/bin/python --no-deps --reinstall /path/to/cuda12-bundle/*.whl
 ```
 
 The Python driver uses `Optimizer.export` to capture the priced graph and the
