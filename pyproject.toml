@@ -26,6 +26,11 @@ plots = [
 # Opt-in CUDA benchmark runtime for Linux x86_64.
 [dependency-groups]
 gemma2 = [
+    "jax @ https://github.com/ti2-group/jax-iopddl/releases/download/v0.1.0-rc.8/jax-0.11.1.dev20260812%2Ba25d587e5-py3-none-any.whl ; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.12'",
+    "jaxlib @ https://github.com/ti2-group/jax-iopddl/releases/download/v0.1.0-rc.8/jaxlib-0.11.1.dev0%2Bselfbuilt-cp312-cp312-manylinux_2_27_x86_64.whl ; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.12'",
+    "jax-cuda12-pjrt @ https://github.com/ti2-group/jax-iopddl/releases/download/v0.1.0-rc.8/jax_cuda12_pjrt-0.11.1.dev0%2Bselfbuilt-py3-none-manylinux_2_27_x86_64.whl ; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.12'",
+    "jax-cuda12-plugin @ https://github.com/ti2-group/jax-iopddl/releases/download/v0.1.0-rc.8/jax_cuda12_plugin-0.11.1.dev0%2Bselfbuilt-cp312-cp312-manylinux_2_27_x86_64.whl ; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.12'",
+    "jax-iopddl @ https://github.com/ti2-group/jax-iopddl/releases/download/v0.1.0-rc.8/jax_iopddl-0.1.0rc8-cp312-cp312-manylinux_2_28_x86_64.whl ; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.12'",
     "ml_dtypes==0.7.0",
     "nvidia-cublas-cu12==12.9.3.13",
     "nvidia-cuda-cccl-cu12==12.9.27",
