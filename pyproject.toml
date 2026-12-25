@@ -23,6 +23,32 @@ plots = [
     "statsmodels>=0.14.1",
 ]
 
+# Optional CUDA benchmark group. The repo's ordinary setup stays CPU-only.
+[dependency-groups]
+gemma2 = [
+    "ml_dtypes==0.7.0; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cublas-cu12==12.9.3.13; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cuda-cccl-cu12==12.9.27; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cuda-cupti-cu12==12.9.79; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cuda-nvcc-cu12==12.9.86; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cuda-nvrtc-cu12==12.9.86; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cuda-runtime-cu12==12.9.79; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cudnn-cu12==9.10.2.21; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cufft-cu12==11.4.1.4; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cusolver-cu12==11.7.5.82; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-cusparse-cu12==12.5.10.65; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-nccl-cu12==2.21.5; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-nvjitlink-cu12==12.9.86; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "nvidia-nvshmem-cu12==3.9.1; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "numpy>=2.1; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "opt_einsum==3.4.0; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "scipy>=1.15; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "safetensors==0.8.0; implementation_name == 'cpython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[tool.uv.dependency-groups]
+gemma2 = { requires-python = "==3.12.*" }
+
 [tool.uv.sources]
 iopddl-toulbar = { index = "toulbar-wheels" }
 

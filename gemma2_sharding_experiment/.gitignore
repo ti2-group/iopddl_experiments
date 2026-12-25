@@ -1,0 +1,5 @@
+/.wheel-archives/
+/.venv/
+/wheelhouse/
+/config.sh
+/__pycache__/

@@ -14,7 +14,7 @@ python build/build.py build --wheels=jax-cuda-plugin --cuda_version=12.4.1 \
     --cuda_compute_capabilities=sm_60,sm_70,sm_80,compute_86 \
     --local_xla_path="$work/xla" --output_path="$work/capture-wheel" \
     --bazel_options=--jobs="${BUILD_JOBS:-8}"
-python -m pip install --no-deps --target "$work/capture" "$work"/capture-wheel/*.whl
+uv pip install --no-deps --target "$work/capture" --python "$(command -v python)" "$work"/capture-wheel/*.whl
 "${BAZEL:-bazel}" build --jobs="${BUILD_JOBS:-8}" \
     --override_module="xla=$work/xla" --override_repository="xla=$work/xla" \
     --config=cuda_libraries_from_stubs \

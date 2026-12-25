@@ -12,22 +12,23 @@ Each mesh has untied and exact-crosscut arms, with seeds 1–10 for each solver.
 
 ## Set up the environment
 
-Use Python 3.12 and the five pinned CUDA 12 wheels from [Actions run 51762433889](https://github.com/ti2-group/jax-iopddl/actions/runs/51762433889). The installer requires an authenticated `gh` with read access to that repo. It checks all five artifact ZIP digests. Preserve the ZIPs in the wheelhouse for future installations after Actions retention expires.
+Use Python 3.12 and the five pinned CUDA 12 wheels from [Actions run 51762433889](https://github.com/ti2-group/jax-iopddl/actions/runs/51762433889). Install with uv. The bootstrap script checks all five artifact ZIP digests, extracts the wheels into the local wheelhouse, syncs the repository’s locked `gemma2` dependency group, and installs the extracted wheels with `uv pip install --require-hashes`. It needs an authenticated `gh` with read access only when a ZIP is missing. Keep the ZIP archive directory for installations after Actions retention expires.
 
 ```bash
 module load intel/python/2025.0.0 nvidia/cuda/12.4.0
-bash install_wheels.sh /path/to/venv /path/to/wheelhouse
+bash install_wheels.sh /path/to/venv /path/to/wheel-archives
 ```
 
-The installer also pins the CUDA runtime packages used on Ara, including NCCL 2.21.5.
+The top-level `pyproject.toml` and `uv.lock` manage the `gemma2` runtime group, including NCCL 2.21.5. The ordinary repo setup excludes this group. The five wheel hashes are in `wheel-requirements.txt`. GitHub serves the wheels inside authenticated ZIP artifacts, and uv checks local wheel sources even for excluded groups, so the bootstrap installs these five wheels after the locked sync. To update the environment, update the wheel and ZIP hashes for the new build and run `uv lock` at the root if runtime dependencies change.
 
 The published wheel supplies IOPDDL and runs all GPU measurements. Build the CPU-side request capture and seeded driver from the exact same source commit. The capture writes the integer-priced request just before XLA invokes its request builder. The driver uses that same builder and OR-Tools 9.12 with a callback to record complete strategy vectors. Its search clock starts immediately before `SatSolveProto`. The wheel and capture exports must be byte-identical for each arm. The tool build modifies its own prepared source tree and installs the capture plugin in a separate directory.
 
 ```bash
 git clone git@github.com:ti2-group/jax-iopddl.git /path/to/jax-iopddl
 git -C /path/to/jax-iopddl checkout 754d36fbe6c7543fd922b4bec55519d6069b096c
-source /path/to/venv/bin/activate
-pip install -r /path/to/jax-iopddl/requirements-tools.txt
+uv venv --python 3.12 /path/to/build-venv
+source /path/to/build-venv/bin/activate
+uv pip install -r /path/to/jax-iopddl/requirements-tools.txt
 BAZEL=/path/to/bazel bash build_request_tools.sh /path/to/jax-iopddl /path/to/request-build
 ```
 
