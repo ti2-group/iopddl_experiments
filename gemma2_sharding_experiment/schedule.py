@@ -19,13 +19,16 @@ def submit(args):
     record = logs / "submission.json"
     settings = {name: getattr(args, name) for name in (
         "account", "gpu_4_node", "gpu_8_node", "cpu_partition",
-        "gpu_partition", "solve_parallelism",
+        "gpu_partition", "cpu_memory", "solve_parallelism",
     )}
     settings.update(checkpoint=str(checkpoint), python=sys.executable)
-    if record.is_file() and read(record) != settings:
-        raise ValueError(f"{run} already has a different Slurm submission")
+    if record.is_file():
+        previous = read(record)
+        previous.setdefault("cpu_memory", "256G")  # Memory in earlier submission records.
+        if previous != settings:
+            raise ValueError(f"{run} already has a different Slurm submission")
     save(record, settings)
-    cpu = ["--partition", args.cpu_partition, "-c8", "--hint=nomultithread", "--mem=256G"]
+    cpu = ["--partition", args.cpu_partition, "-c8", "--hint=nomultithread", f"--mem={args.cpu_memory}"]
     gpu = ["--partition", args.gpu_partition, "--exclusive", "-c24", "--mem=340G",
            "--time=02:40:00"]
     common = ["sbatch", "--parsable", "-N1", "-n1", "--no-requeue"]
@@ -85,7 +88,9 @@ def main():
     start.add_argument("--account", help="Override the Slurm account default")
     start.add_argument("--gpu-4-node", required=True)
     start.add_argument("--gpu-8-node", required=True)
-    start.add_argument("--cpu-partition", default="b_fat")
+    start.add_argument("--cpu-partition", default="b_standard")
+    start.add_argument("--cpu-memory", default="112G",
+                       help="Memory per CPU export or solve (default: %(default)s)")
     start.add_argument("--gpu-partition", default="s_mgx1")
     start.add_argument("--solve-parallelism", type=int, default=2)
     for stage in ("prepare", "solve", "measure"):

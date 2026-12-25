@@ -47,11 +47,13 @@ environment needs them. Use paths that the workers can read.
 cd gemma2_sharding_experiment
 /path/to/venv/bin/python schedule.py submit \
   --run /shared/gemma-run --checkpoint /shared/gemma-2-27b-bnb-int8 \
-  --cpu-partition b_fat --gpu-4-node node292 --gpu-8-node node290
+  --gpu-4-node node292 --gpu-8-node node290
 ```
 
-Slurm places exports and all 120 solves on available nodes in the selected
-CPU partition. Add `--account` to override your default Slurm account. The four-
+Slurm places exports and all 120 solves on available nodes in `b_standard`
+with 112 GiB per task by default. Override these with `--cpu-partition`
+and `--cpu-memory` (for example, `--cpu-memory 120G`). Add `--account`
+to override your default Slurm account. The four-
 and eight-GPU replays run in separate exclusive allocations on the specified
 GPU nodes after the solves.
 The scheduler saves job IDs and logs in `gemma-run/slurm/`. The batch file
