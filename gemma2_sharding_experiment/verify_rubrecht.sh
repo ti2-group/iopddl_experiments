@@ -4,14 +4,10 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 source "$(realpath "$1")"
 run=$(realpath "$2")
-source "$here/wheel.env"
-test "$(cat "$WHEEL_ENV/wheel-source.txt")" = "$WHEEL_COMMIT"
-(cd "$WHEEL_ENV"; sha256sum --quiet -c wheel-install.sha256)
 unset PYTHONPATH PYTHONHOME XLA_PYTHON_CLIENT_MEM_FRACTION
 export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1 CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1}" XLA_CLIENT_MEM_FRACTION=0.97
-source "$here/calibration-2.sh"
 ulimit -c 0
 exec 9>"$run/rubrecht-gpu.lock"
 flock -n 9

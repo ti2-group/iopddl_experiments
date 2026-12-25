@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Replay one saved plan on the matching GPU mesh without running a solver."""
 import argparse
+import hashlib
 import math
 import os
 from pathlib import Path
@@ -11,50 +12,48 @@ import sys
 import time
 
 from experiment import (ARMS, CHECKPOINTS, GPU_BUDGETS, MESHES, SEEDS, SOLVERS,
-                        cuda_setup, mesh_for, read, save, sha, trial_dir, validate)
-from optimize import hook_file
+                        optimizer_for, read, save, trial_dir)
+from optimize import checkpoint_hash
 
-EXPECTED_GPUS = {"2": "A6000", "4": "V100-SXM2-16GB", "8": "V100-SXM2-16GB"}
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
 MEMORY_ERRORS = ("compiled peak", "out of memory", "out_of_memory", "resource_exhausted")
 
 
-def gpu_step(args, graph, saved, links):
+def gpu_step(args):
     import numpy as np
     from gemma import Workload
+    from jax_iopddl import Assignment
 
     args.output.mkdir()
-    dump = args.output / "compiler"
-    dump.mkdir()
     os.environ["JAX_PLATFORMS"] = "cuda"
     os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "true"
     os.environ["XLA_PYTHON_CLIENT_ALLOCATOR"] = "bfc"
     if args.scheduler == "lhs":
         os.environ["XLA_FLAGS"] = os.environ.get("XLA_FLAGS", "") + " --xla_gpu_enable_latency_hiding_scheduler=true"
-    cuda_setup(args.mesh, dump, hook_file(dump, graph, saved), links)
     import jax
 
-    mesh = mesh_for(args.mesh)
-    if any(EXPECTED_GPUS[args.mesh] not in d.device_kind for d in mesh.devices.flat):
-        raise RuntimeError(f"GPU model mismatch for mesh {args.mesh}: {mesh.devices}")
     work = Workload(args.checkpoint)
     batch_path = args.output / "batch.npz"
     np.savez(batch_path, tokens=work.batch[0], targets=work.batch[1], mask=work.batch[2])
-    expected_batch = graph.parent / "batch.npz"
-    if sha(batch_path) != sha(expected_batch):
+    if sha(batch_path) != sha(args.batch):
         raise RuntimeError("The measurement batch differs from the solver export")
-    start = time.perf_counter_ns()
-    executable = work.compile(mesh)
-    compilation = time.perf_counter_ns() - start
-    mem = executable.memory_analysis()
-    peak = mem.argument_size_in_bytes + mem.output_size_in_bytes + mem.temp_size_in_bytes - mem.alias_size_in_bytes
+    assignment = Assignment.load(args.assignment)
+    optimizer = optimizer_for(args.mesh)
     cap = GPU_BUDGETS[args.mesh]
+    plan = optimizer.replay(work.step, *work.abstract_inputs(), assignment=assignment,
+                            compiled_memory_budget=cap, replicated_args=(2,))
+    executable = plan.executable
+    mem = executable.memory_analysis()
     save(args.output / "memory.json", {
         "arguments_bytes": mem.argument_size_in_bytes, "outputs_bytes": mem.output_size_in_bytes,
         "temporaries_bytes": mem.temp_size_in_bytes, "aliases_bytes": mem.alias_size_in_bytes,
-        "compiled_peak_bytes": peak, "compiled_cap_bytes": cap, "compile_ns": compilation,
+        "compiled_peak_bytes": plan.compiled_memory, "compiled_cap_bytes": cap,
+        "compile_ns": round(plan.compile_time * 1e9),
     })
-    if peak > cap:
-        raise MemoryError(f"compiled peak {peak} exceeds budget {cap}")
     inputs = jax.block_until_ready(work.inputs(executable))
     times, metrics = [], []
     for _ in range(7):
@@ -73,7 +72,7 @@ def gpu_step(args, graph, saved, links):
     save(args.output / "timing.json", {
         "scheduler": args.scheduler, "warmup_ns": times[:2], "samples_ns": times[2:],
         "median_ns": statistics.median(times[2:]), "metrics": metrics,
-        "updated_b_matrices": changed, "devices": [str(d) for d in mesh.devices.flat],
+        "updated_b_matrices": changed, "devices": [str(d) for d in optimizer.jax_mesh.devices.flat],
     })
 
 
@@ -89,23 +88,16 @@ def measure_case(args):
     if args.solver == "request":
         labels.append("returned")
     base = args.run / args.mesh / args.arm
-    graph = base / "wheel/graph.json"
-    manifest = read(base / "inputs.json")
-    assert sha(graph) == manifest["graph"]
-    assert sha(args.checkpoint / "config.json") == manifest["checkpoint_config"]
-    links = base / "exact.links" if args.arm == "exact" else None
-    if links:
-        assert sha(links) == manifest["links"]
-    problem = read(graph)["problem"]
+    if checkpoint_hash(args.checkpoint) != read(base / "inputs.json")["checkpoint_config"]:
+        raise ValueError("The replay checkpoint configuration differs from export")
     failed = False
     for label in labels:
         if label not in solve["plans"]:
             continue
         slot = trial / label
-        saved = slot / "solution.json"
-        solution = read(saved)
-        assert sha(saved) == solve["plans"][label]["assignment_sha256"]
-        assert validate(problem, solution["strategies"]) == (int(solution["objective"]), solution["max_usage"])
+        saved = slot / "assignment.json"
+        if sha(saved) != solve["plans"][label]["assignment_sha256"]:
+            raise ValueError("Assignment differs from its solve record")
         if (slot / "replay.json").is_file() and read(slot / "replay.json")["status"] == "measured":
             continue
         attempt_root = slot / f"replay-{os.environ.get('SLURM_JOB_ID', os.getpid())}"
@@ -118,9 +110,7 @@ def measure_case(args):
             output = attempt_root / scheduler
             cmd = [sys.executable, __file__, "--step", "--mesh", args.mesh,
                    "--checkpoint", str(args.checkpoint), "--output", str(output),
-                   "--scheduler", scheduler, "--graph", str(graph), "--solution", str(saved)]
-            if links:
-                cmd.extend(["--links", str(links)])
+                   "--scheduler", scheduler, "--batch", str(base / "batch.npz"), "--assignment", str(saved)]
             log = attempt_root / (scheduler + ".log")
             with log.open("wb") as stream:
                 result = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT)
@@ -150,16 +140,15 @@ def main():
     parser.add_argument("--seed", type=int, choices=SEEDS)
     parser.add_argument("--step", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--output", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--graph", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--solution", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--links", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--batch", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--assignment", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--scheduler", choices=("default", "lhs"), help=argparse.SUPPRESS)
     args = parser.parse_args()
     for name, value in vars(args).items():
         if isinstance(value, Path):
             setattr(args, name, value.resolve())
     if args.step:
-        gpu_step(args, args.graph, args.solution, args.links)
+        gpu_step(args)
     elif not all((args.run, args.arm, args.solver, args.seed)):
         parser.error("--run, --arm, --solver, and --seed are required")
     else:

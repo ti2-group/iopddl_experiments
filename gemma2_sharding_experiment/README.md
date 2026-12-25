@@ -12,29 +12,30 @@ Each mesh has untied and exact-crosscut arms, with seeds 1–10 for each solver.
 
 ## Set up the environment
 
-Use Python 3.12 and the five pinned CUDA 12 wheels from [Actions run 51762433889](https://github.com/ti2-group/jax-iopddl/actions/runs/51762433889). Install with uv. The bootstrap script checks all five artifact ZIP digests, extracts the wheels into the local wheelhouse, syncs the repository’s locked `gemma2` dependency group, and installs the extracted wheels with `uv pip install --require-hashes`. It needs an authenticated `gh` with read access only when a ZIP is missing. Keep the ZIP archive directory for installations after Actions retention expires.
+Use Python 3.12 and the five matching CUDA 12 wheels from the
+[jax-iopddl release](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.6).
+The native request runner ships inside the matching `jaxlib` wheel.
+
+From the repository root, create the locked runtime environment. Extract the
+CUDA 12 bundle and verify its `SHA256SUMS` before installing the five wheels.
 
 ```bash
 module load intel/python/2025.0.0 nvidia/cuda/12.4.0
-bash install_wheels.sh /path/to/venv /path/to/wheel-archives
+UV_PROJECT_ENVIRONMENT=/path/to/venv uv sync --locked --only-group gemma2 --python 3.12
+uv pip install --python /path/to/venv/bin/python --no-deps /path/to/cuda12-bundle/*.whl
 ```
 
-The top-level `pyproject.toml` and `uv.lock` manage the `gemma2` runtime group, including NCCL 2.21.5. The ordinary repo setup excludes this group. The five wheel hashes are in `wheel-requirements.txt`. GitHub serves the wheels inside authenticated ZIP artifacts, and uv checks local wheel sources even for excluded groups, so the bootstrap installs these five wheels after the locked sync. To update the environment, update the wheel and ZIP hashes for the new build and run `uv lock` at the root if runtime dependencies change.
+The Python driver uses `Optimizer.export` to capture the priced graph and the
+native request, `ShardingProblem.solve` for the CPU search, and
+`Optimizer.replay` for each verified GPU assignment. CP-SAT's search clock
+starts just before the native SAT interface, after construction of the
+request's MIP.
 
-The published wheel supplies IOPDDL and runs all GPU measurements. Build the CPU-side request capture and seeded driver from the exact same source commit. The capture writes the integer-priced request just before XLA invokes its request builder. The driver uses that same builder and OR-Tools 9.12 with a callback to record complete strategy vectors. Its search clock starts immediately before `SatSolveProto`. The wheel and capture exports must be byte-identical for each arm. The tool build modifies its own prepared source tree and installs the capture plugin in a separate directory.
-
-```bash
-git clone git@github.com:ti2-group/jax-iopddl.git /path/to/jax-iopddl
-git -C /path/to/jax-iopddl checkout 754d36fbe6c7543fd922b4bec55519d6069b096c
-uv venv --python 3.12 /path/to/build-venv
-source /path/to/build-venv/bin/activate
-uv pip install -r /path/to/jax-iopddl/requirements-tools.txt
-BAZEL=/path/to/bazel bash build_request_tools.sh /path/to/jax-iopddl /path/to/request-build
-```
-
-Use the Bazel version listed in the JAX source tree. Building the capture plugin can take substantially longer than building the CPU driver.
-
-The model input is a local checkpoint with `config.json` and the safetensors weights and index. Use the same frozen checkpoint on both machines. The CSV run records use the bundled topology targets and measured per-topology calibration. The files `mesh-*.pbtxt` record the CUDA target and `calibration-*.sh` records the cost constants. These inputs are specific to the three listed placements.
+The model input is a local checkpoint with `config.json` and the safetensors
+weights and index. Use the same frozen checkpoint on both machines. The
+`cost-model-*.json` files bundle the original price tables with the saved XLA
+CUDA target, allocator limit, mesh, axis names, and device order. Their prices
+are specific to the three listed placements.
 
 ## Ara CPU optimization and GPU replay
 

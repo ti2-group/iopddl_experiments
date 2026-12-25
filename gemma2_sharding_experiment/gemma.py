@@ -276,10 +276,9 @@ class Workload:
         self.batch = (np.ascontiguousarray(ids[..., :-1]), np.ascontiguousarray(ids[..., 1:]), mask)
         self.step = make_step(config, RANK, 2 * RANK, 1e-4, 0.01)
 
-    def compile(self, mesh):
+    def abstract_inputs(self):
         import jax
         import jax.numpy as jnp
-        from jax.sharding import NamedSharding, PartitionSpec
 
         dtype = {"BF16": jnp.bfloat16, "I8": jnp.int8, "F32": jnp.float32}
         weights = {name: jax.ShapeDtypeStruct(shape, dtype[kind])
@@ -287,15 +286,8 @@ class Workload:
         adapters = {name: tuple(jax.ShapeDtypeStruct(shape, jnp.float32) for shape in pair)
                     for name, pair in self.shapes.items()}
         state = (adapters,) * 3 + (jax.ShapeDtypeStruct((), jnp.int32),)
-        replicated = NamedSharding(mesh, PartitionSpec())
-        batch = tuple(jax.ShapeDtypeStruct(x.shape, x.dtype, sharding=replicated) for x in self.batch)
-        options = {
-            "use_auto_spmd_partitioning": True,
-            "auto_spmd_partitioning_mesh_shape": mesh.devices.shape,
-            "auto_spmd_partitioning_mesh_ids": tuple(d.id for d in mesh.devices.flat),
-        }
-        with jax.set_mesh(mesh):
-            return jax.jit(self.step, compiler_options=options).lower(weights, state, batch).compile()
+        batch = tuple(jax.ShapeDtypeStruct(x.shape, x.dtype) for x in self.batch)
+        return weights, state, batch
 
     def inputs(self, executable):
         import jax

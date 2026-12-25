@@ -5,10 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 config=$(realpath "$1")
 run=$(realpath -m "$2")
 source "$config"
-source "$here/wheel.env"
 test -f "$CHECKPOINT/config.json"
-test "$(cat "$WHEEL_ENV/wheel-source.txt")" = "$WHEEL_COMMIT"
-test "$(cat "$REQUEST_TOOLS/request-source.txt")" = "$WHEEL_COMMIT"
 mkdir -p "$run/slurm"
 cpu=(--parsable -A "${SLURM_ACCOUNT:-inftheo}" -p b_fat -w "${SOLVE_NODE:-node137}"
      -N1 -n1 -c8 --hint=nomultithread --no-requeue --mem=256G)
