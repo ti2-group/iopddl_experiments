@@ -12,7 +12,7 @@ Each mesh has untied and exact-crosscut arms, with seeds 1–10 for each solver.
 
 ## Set up the environment
 
-Use Python 3.12 and the five matching CUDA 12 wheels from the
+Use Linux x86_64, CPython 3.12, and the five matching CUDA 12 wheels from the
 [jax-iopddl release](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.6).
 The CP-SAT runner ships inside the matching `jaxlib` wheel.
 
