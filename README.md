@@ -33,6 +33,12 @@ See `lagrange_baseline_experiment/README.md` for reproduction instructions.
 This uses the data supplied by the contest organizers and the median scores for
 V and W obtained in the convergence experiments with the fixed solver.
 
+### Gemma 2 27B sharding and GPU replay
+
+The [Gemma 2 experiment](gemma2_sharding_experiment/README.md) compares
+IOPDDL and native-request CP-SAT across three GPU meshes with ten seeds
+per solver and crosscut setting. It includes Ara Slurm jobs and CSV analysis.
+
 ### Convergence and ablation
 
 The files are in `convergence_and_ablation_experiment`. All experiments use ten
