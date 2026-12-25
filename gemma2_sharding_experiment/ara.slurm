@@ -17,7 +17,7 @@ python="$WHEEL_ENV/bin/python"
 index=$SLURM_ARRAY_TASK_ID
 meshes=(2 4 8)
 arms=(untied exact)
-solvers=(iopddl request)
+solvers=(iopddl cp_sat)
 
 case "$stage" in
 prepare) mesh=${meshes[index]} ;;

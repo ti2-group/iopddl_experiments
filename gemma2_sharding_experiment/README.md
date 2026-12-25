@@ -1,6 +1,6 @@
 # Gemma 2 27B sharding experiment
 
-Compare the default node-penalty IOPDDL solver with XLA's native request CP-SAT path on one frozen INT8 Gemma 2 27B LoRA SFT update. The checkpoint uses the Gemma 2 27B architecture and bitsandbytes row-wise INT8 storage. The step uses BF16 computation, rank-16 adapters, two microbatches of two 128-token sequences, and AdamW.
+Compare the default node-penalty IOPDDL solver with XLA's native CP-SAT on one frozen INT8 Gemma 2 27B LoRA SFT update. The checkpoint uses the Gemma 2 27B architecture and bitsandbytes row-wise INT8 storage. The step uses BF16 computation, rank-16 adapters, two microbatches of two 128-token sequences, and AdamW.
 
 | Mesh | Placement | Solver cap per GPU | Replay cap per GPU |
 |---|---|---:|---:|
@@ -14,7 +14,7 @@ Each mesh has untied and exact-crosscut arms, with seeds 1–10 for each solver.
 
 Use Python 3.12 and the five matching CUDA 12 wheels from the
 [jax-iopddl release](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.6).
-The native request runner ships inside the matching `jaxlib` wheel.
+The CP-SAT runner ships inside the matching `jaxlib` wheel.
 
 From the repository root, create the locked runtime environment. Extract the
 CUDA 12 bundle and verify its `SHA256SUMS` before installing the five wheels.
@@ -26,10 +26,10 @@ uv pip install --python /path/to/venv/bin/python --no-deps --reinstall /path/to/
 ```
 
 The Python driver uses `Optimizer.export` to capture the priced graph and the
-native request, `ShardingProblem.solve` for the CPU search, and
+solver input, `ShardingProblem.solve` for the CPU search, and
 `Optimizer.replay` for each verified GPU assignment. CP-SAT's search clock
 starts just before the native SAT interface, after construction of the
-request's MIP.
+XLA model.
 
 The model input is a local checkpoint with `config.json` and the safetensors
 weights and index. Use the same frozen checkpoint on both machines. The

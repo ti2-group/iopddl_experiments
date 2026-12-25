@@ -36,7 +36,7 @@ V and W obtained in the convergence experiments with the fixed solver.
 ### Gemma 2 27B sharding and GPU replay
 
 The [Gemma 2 experiment](gemma2_sharding_experiment/README.md) compares
-IOPDDL and native-request CP-SAT across three GPU meshes with ten seeds
+IOPDDL and native XLA CP-SAT across three GPU meshes with ten seeds
 per solver and crosscut setting. It includes Ara Slurm jobs and CSV analysis.
 
 ### Convergence and ablation

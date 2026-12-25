@@ -22,7 +22,7 @@ def rows(run):
         trial = trial_dir(run, mesh, arm, solver, seed)
         solve = read(trial / "solve.json") if (trial / "solve.json").is_file() else {}
         labels = [str(cutoff) for cutoff in CHECKPOINTS[solver]]
-        if solver == "request":
+        if solver == "cp_sat":
             labels.append("returned")
         for label in labels:
             slot = trial / label

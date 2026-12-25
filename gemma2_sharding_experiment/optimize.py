@@ -38,13 +38,13 @@ def solve(args):
     out.mkdir(parents=True)
     cutoffs = CHECKPOINTS[args.solver]
     result = problem.solve(
-        solver="xla_request" if args.solver == "request" else "iopddl",
+        solver=args.solver,
         seed=args.seed, timeout=cutoffs[-1], workers=8, checkpoints=cutoffs,
         log_dir=out / "journal",
     )
     result.save(out / "result.json")
     plans = {str(c): plan for c, plan in result.checkpoints.items() if plan}
-    if args.solver == "request" and result.returned:
+    if args.solver == "cp_sat" and result.returned:
         plans["returned"] = result.returned
     rows = {}
     for label, point in plans.items():

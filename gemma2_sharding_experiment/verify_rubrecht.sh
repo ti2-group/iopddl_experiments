@@ -28,7 +28,7 @@ fi
 test "$#" = 2
 failed=0
 for arm in untied exact; do
-    for solver in iopddl request; do
+    for solver in iopddl cp_sat; do
         for seed in {1..10}; do
             check_idle
             "${cmd[@]}" --arm "$arm" --solver "$solver" --seed "$seed" || failed=1

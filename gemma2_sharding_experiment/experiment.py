@@ -6,8 +6,8 @@ MESHES = {"2": (2,), "4": (1, 4), "8": (2, 4)}
 BUDGETS = {"2": 43 << 30, "4": 14 << 30, "8": 14 << 30}
 GPU_BUDGETS = {**BUDGETS, "2": 51_527_024_640}
 ARMS = ("untied", "exact")
-SOLVERS = ("iopddl", "request")
-CHECKPOINTS = {"iopddl": (300,), "request": (300, 1800, 3600)}
+SOLVERS = ("iopddl", "cp_sat")
+CHECKPOINTS = {"iopddl": (300,), "cp_sat": (300, 1800, 3600)}
 SEEDS = range(1, 11)
 HERE = Path(__file__).resolve().parent
 

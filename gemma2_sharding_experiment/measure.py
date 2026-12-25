@@ -85,7 +85,7 @@ def measure_case(args):
         print(f"No verified plan to replay for {trial}")
         return
     labels = [str(cutoff) for cutoff in CHECKPOINTS[args.solver]]
-    if args.solver == "request":
+    if args.solver == "cp_sat":
         labels.append("returned")
     base = args.run / args.mesh / args.arm
     if checkpoint_hash(args.checkpoint) != read(base / "inputs.json")["checkpoint_config"]:
