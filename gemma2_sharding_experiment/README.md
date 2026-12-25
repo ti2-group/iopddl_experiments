@@ -12,12 +12,14 @@ Each mesh has untied and exact-crosscut arms, with seeds 1–10 for each solver.
 
 ## Set up the environment
 
-Use Linux x86_64, CPython 3.12, and the five matching CUDA 12 wheels from the
-[jax-iopddl release](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.6).
-The CP-SAT runner ships inside the matching `jaxlib` wheel.
+Use Linux x86_64, CPython 3.12, and a CUDA 12
+[jax-iopddl release bundle](https://github.com/ti2-group/jax-iopddl/releases)
+with the staged sharding API. The bundle supplies `jax-iopddl` and the four
+matching patched JAX wheels. The CP-SAT runner ships inside `jaxlib`.
 
-From the repository root, create the locked runtime environment. Extract the
-CUDA 12 bundle and verify its `SHA256SUMS` before installing the five wheels.
+From the repository root, sync the locked `gemma2` runtime group. Extract the
+release bundle and verify its `SHA256SUMS` before installing its five wheels
+into the same environment.
 
 ```bash
 module load intel/python/2025.0.0 nvidia/cuda/12.4.0
