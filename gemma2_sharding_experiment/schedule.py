@@ -18,18 +18,19 @@ def submit(args):
     logs.mkdir(parents=True, exist_ok=True)
     record = logs / "submission.json"
     settings = {name: getattr(args, name) for name in (
-        "account", "cpu_node", "gpu_4_node", "gpu_8_node", "cpu_partition",
+        "account", "gpu_4_node", "gpu_8_node", "cpu_partition",
         "gpu_partition", "solve_parallelism",
     )}
     settings.update(checkpoint=str(checkpoint), python=sys.executable)
     if record.is_file() and read(record) != settings:
         raise ValueError(f"{run} already has a different Slurm submission")
     save(record, settings)
-    cpu = ["--partition", args.cpu_partition, "--nodelist", args.cpu_node, "-c8",
-           "--hint=nomultithread", "--mem=256G"]
+    cpu = ["--partition", args.cpu_partition, "-c8", "--hint=nomultithread", "--mem=256G"]
     gpu = ["--partition", args.gpu_partition, "--exclusive", "-c24", "--mem=340G",
            "--time=02:40:00"]
-    common = ["sbatch", "--parsable", "--account", args.account, "-N1", "-n1", "--no-requeue"]
+    common = ["sbatch", "--parsable", "-N1", "-n1", "--no-requeue"]
+    if args.account is not None:
+        common.extend(["--account", args.account])
     base = [str(HERE / "job.slurm"), sys.executable, str(HERE / "schedule.py")]
 
     def queue(name, stage, flags, mesh=None):
@@ -81,8 +82,7 @@ def main():
     start = commands.add_parser("submit", help="Submit the complete experiment")
     start.add_argument("--run", type=Path, required=True)
     start.add_argument("--checkpoint", type=Path, required=True)
-    start.add_argument("--account", required=True)
-    start.add_argument("--cpu-node", required=True, help="Common node for all CPU solves")
+    start.add_argument("--account", help="Override the Slurm account default")
     start.add_argument("--gpu-4-node", required=True)
     start.add_argument("--gpu-8-node", required=True)
     start.add_argument("--cpu-partition", default="b_fat")
