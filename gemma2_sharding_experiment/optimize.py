@@ -43,7 +43,7 @@ def export(args):
     os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
     args.directory.mkdir(parents=True)
     cuda_setup(args.mesh, args.directory, hook_file(args.directory, args.directory / "graph.json"),
-               args.links)
+               args.links, dump_hlo=not args.capture and args.links is None)
     if args.capture:
         os.environ.update({
             "XLA_AUTO_SHARDING_SOLVER": "ortools",

@@ -72,7 +72,7 @@ def validate(problem, chosen):
     return score, peak
 
 
-def cuda_setup(mesh, dump, hook, crosscuts=None):
+def cuda_setup(mesh, dump, hook, crosscuts=None, *, dump_hlo=False):
     """Call before importing JAX."""
     os.environ.update({
         "XLA_AUTO_SHARDING_SOLVER": "iopddl",
@@ -86,8 +86,9 @@ def cuda_setup(mesh, dump, hook, crosscuts=None):
         os.environ.pop(name, None)
     if crosscuts is not None:
         os.environ["XLA_AUTO_SHARDING_CROSSCUT_FILE"] = str(crosscuts)
-    flags = os.environ.get("XLA_FLAGS", "")
-    os.environ["XLA_FLAGS"] = flags + f' --xla_dump_to="{dump / "hlo"}" --xla_dump_hlo_as_text'
+    if dump_hlo:
+        flags = os.environ.get("XLA_FLAGS", "")
+        os.environ["XLA_FLAGS"] = flags + f' --xla_dump_to="{dump / "hlo"}" --xla_dump_hlo_as_text'
 
 
 def mesh_for(mesh, target=None, allocator=None):
