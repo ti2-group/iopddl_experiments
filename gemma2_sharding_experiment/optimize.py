@@ -18,7 +18,8 @@ def prepare(args):
     configure_runtime(args.mesh)
     from gemma import workload_for
 
-    for workload in WORKLOADS[args.mesh]:
+    workloads = WORKLOADS[args.mesh]
+    for workload in (work for work in workloads if work in (args.workload or workloads)):
         work = workload_for(args.checkpoint, workload)
         for arm in ARMS:
             optimizer = optimizer_for(args.mesh, arm)
@@ -84,14 +85,18 @@ def main():
         sub.add_argument("--run", type=Path, required=True)
         if name == "prepare":
             sub.add_argument("--checkpoint", type=Path, required=True)
+            sub.add_argument("--workload", choices=WORKLOADS["2"], action="append",
+                             help="Export this workload. Repeat to select several (default: all on the mesh)")
         else:
             sub.add_argument("--workload", choices=WORKLOADS["2"], default="sft")
             sub.add_argument("--arm", choices=ARMS, required=True)
             sub.add_argument("--solver", choices=SOLVERS, required=True)
             sub.add_argument("--seed", type=int, choices=SEEDS, required=True)
     args = parser.parse_args()
-    if args.command == "solve" and args.workload not in WORKLOADS[args.mesh]:
-        parser.error(f"{args.workload} is unavailable on mesh {args.mesh}")
+    selected = args.workload if args.command == "prepare" else [args.workload]
+    for workload in selected or ():
+        if workload not in WORKLOADS[args.mesh]:
+            parser.error(f"{workload} is unavailable on mesh {args.mesh}")
     args.run = args.run.resolve()
     {"prepare": prepare, "solve": solve}[args.command](args)
 

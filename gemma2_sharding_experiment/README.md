@@ -79,9 +79,28 @@ fresh process. The four- and eight-GPU replay arrays group up to 20 cases
 per task in exclusive allocations on the selected GPU nodes. Each waits
 for the short-solves array and that mesh's long-solves array.
 
+If SFT is already complete, use a fresh run directory and select the two
+inference workloads. To replay only the four-GPU inference cases on Ara,
+also select mesh 4:
+
+```bash
+/path/to/venv/bin/python schedule.py submit \
+  --run /shared/gemma-inference-run --checkpoint /shared/gemma-2-27b-bnb-int8 \
+  --workload inference-short --workload inference-long \
+  --replay-mesh 4 --gpu-4-node node292
+```
+
+This exports and solves all five inference mesh/prompt combinations
+(200 trials) and replays the 40 short-prompt cases on four GPUs. It uses
+15 Slurm tasks: three exports, ten packed solve tasks, and two packed
+replay tasks. The replays wait for successful exports and for the packed
+solve array to finish. A GPU node argument is required for each selected
+replay mesh with cases. Omitting both selectors runs the full matrix.
+
 Existing jobs also count toward the site's 100-task limit. If an array
 would exceed the limit, submission pauses at that array. Repeat the same
-command when slots free up to continue from the saved job IDs.
+command with the same workload and replay selections when slots free up
+to continue from the saved job IDs.
 
 The scheduler saves job IDs and logs in `gemma-run/slurm/`. The batch file
 only launches the selected task. The Python driver applies the recorded
