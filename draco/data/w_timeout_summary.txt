@@ -1,0 +1,11 @@
+Finished runs: 40/40
+node
+  12s: 10/10 valid, median first incumbent 53.97s, median final cost 1.25311618e+13
+  30s: 10/10 valid, median first incumbent 54.70s, median final cost 1.25241034e+13
+  first_s_delta_12_minus_30: median -0.115s; 12s better/tied/worse 5/0/5
+  final_cost_delta_pct_12_vs_30: median +0.000%; 12s better/tied/worse 4/2/4
+bundle
+  12s: 10/10 valid, median first incumbent 66.16s, median final cost 1.40810672e+13
+  30s: 10/10 valid, median first incumbent 71.97s, median final cost 1.40672770e+13
+  first_s_delta_12_minus_30: median -3.060s; 12s better/tied/worse 6/0/4
+  final_cost_delta_pct_12_vs_30: median -0.000%; 12s better/tied/worse 5/3/2
