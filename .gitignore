@@ -4,3 +4,15 @@ __pycache__/
 lower_bounds/build/
 lower_bounds/runs/
 slurm-*.out
+
+# Local Draco reproductions
+draco/competitors/build/
+draco/competitors/src/
+draco/competitors/.src.*/
+draco/competitors/runs/
+draco/competitors/slurm/
+draco/xla/build/
+draco/xla/bin/
+draco/xla/logs/
+draco/xla/output/
+draco/xla/*-[0-9]*.log

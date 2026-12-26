@@ -28,10 +28,14 @@ adaptive node-penalty method and the Lagrangian proximal-bundle baseline.
 
 See `lagrange_baseline_experiment/README.md` for reproduction instructions.
 
-### Comparison with XLA
+### Competitor and OpenXLA runs on Draco
 
-This uses the data supplied by the contest organizers and the median scores for
-V and W obtained in the convergence experiments with the fixed solver.
+[Reproduction instructions](draco/README.md) · [Competitor trials](draco/data/competitor_trials.csv) · [OpenXLA trials](draco/data/xla_trials.csv)
+
+The Draco experiments cover the four available competitor implementations and
+the native and segment-tree OpenXLA variants. They include per-run results and
+original solver logs. The organizer scores remain available in
+[iopddl_final_results.csv](iopddl_final_results.csv).
 
 ### Convergence and ablation
 
@@ -192,7 +196,7 @@ The solver binary (`iopddl`) accepts an input problem in JSON format, a timeout,
 - `-q`        Quiet mode (do not print node strategies).
 
 
-The internal solver timeout is the only tunable hyperparameter and may need to be increased for large instances.
+The initial inner timeout defaults to 12 CPU seconds on all instances. The solver extends an active Toulbar search in up to five-second slices when workers still need results and time remains.
 
 **Example:**
 ```sh

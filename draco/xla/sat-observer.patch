@@ -1,0 +1,102 @@
+--- a/ortools/linear_solver/sat_interface.cc
++++ b/ortools/linear_solver/sat_interface.cc
+@@ -12,6 +12,11 @@
+ // limitations under the License.
+ 
+ #include <atomic>
++#include <cstdlib>
++#include <fstream>
++#include <iomanip>
++#include <memory>
++#include <time.h>
+ #include <cstdint>
+ #include <optional>
+ #include <string>
+@@ -33,6 +38,69 @@
+ 
+ namespace operations_research {
+ 
++namespace {
++double IopddlTraceClock() {
++  timespec now;
++  clock_gettime(CLOCK_MONOTONIC, &now);
++  return static_cast<double>(now.tv_sec) + now.tv_nsec * 1e-9;
++}
++std::function<void(const MPSolution&)> IopddlTraceObserver() {
++  const char* map_path = std::getenv("IOPDDL_TRACE_MAP");
++  const char* out_path = std::getenv("IOPDDL_TRACE_OUT");
++  const char* origin = std::getenv("IOPDDL_TRACE_ORIGIN");
++  if (map_path == nullptr || out_path == nullptr || origin == nullptr) return nullptr;
++  struct State {
++    std::vector<std::vector<int>> selectors;
++    std::ofstream out;
++    std::string stats;
++    double origin = 0;
++    double write_seconds = 0;
++    int events = 0;
++  };
++  auto state = std::make_shared<State>();
++  std::ifstream map(map_path);
++  int nodes;
++  if (!(map >> nodes) || nodes <= 0 || nodes > 1000000) return nullptr;
++  state->selectors.resize(nodes);
++  for (auto& row : state->selectors) {
++    int width;
++    if (!(map >> width) || width < 0 || width > 100000) return nullptr;
++    row.resize(width);
++    for (int& index : row) if (!(map >> index)) return nullptr;
++  }
++  state->origin = std::strtod(origin, nullptr);
++  state->out.open(out_path, std::ios::app);
++  state->stats = std::string(out_path) + ".stats";
++  // SatSolveProto serializes observer calls, including parallel search.
++  return [state](const MPSolution& solution) {
++    const double began = IopddlTraceClock();
++    state->out << std::fixed << std::setprecision(9)
++               << began - state->origin << " [";
++    for (int n = 0; n < state->selectors.size(); ++n) {
++      int selected = -1;
++      const auto& row = state->selectors[n];
++      for (int j = 0; j < row.size(); ++j) {
++        const int index = row[j];
++        if (index >= 0 && index < solution.variable_value_size() &&
++            solution.variable_value(index) > 0.5) {
++          selected = j;
++          break;
++        }
++      }
++      if (n) state->out << ',';
++      state->out << selected;
++    }
++    state->out << "]\n";
++    state->out.flush();
++    state->events++;
++    state->write_seconds += IopddlTraceClock() - began;
++    std::ofstream stats(state->stats);
++    stats << state->events << " " << std::setprecision(12)
++          << state->write_seconds << "\n";
++  };
++}
++}  // namespace
++
+ class SatInterface : public MPSolverInterface {
+  public:
+   explicit SatInterface(MPSolver* solver);
+@@ -48,7 +116,7 @@
+   }
+   MPSolutionResponse DirectlySolveProto(LazyMutableCopy<MPModelRequest> request,
+                                         std::atomic<bool>* interrupt) override {
+-    return SatSolveProto(std::move(request), interrupt);
++    return SatSolveProto(std::move(request), interrupt, nullptr, IopddlTraceObserver());
+   }
+ 
+   // ----- Model modifications and extraction -----
+@@ -143,7 +211,7 @@
+   request.set_enable_internal_solver_output(!quiet_);
+ 
+   const MPSolutionResponse response =
+-      SatSolveProto(std::move(request), &interrupt_solve_);
++      SatSolveProto(std::move(request), &interrupt_solve_, nullptr, IopddlTraceObserver());
+ 
+   // The solution must be marked as synchronized even when no solution exists.
+   sync_status_ = SOLUTION_SYNCHRONIZED;
