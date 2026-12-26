@@ -1,8 +1,11 @@
 """Offline checks for trial design and strict cost scoring."""
 import unittest
 from itertools import product
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from run import ARMS, SEEDS, INSTANCES, trial, checkpoint, budget
-from report import summary
+from report import audit, summary
 
 
 class DesignTests(unittest.TestCase):
@@ -20,9 +23,18 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(checkpoint(events, "solve_s", 120)["cost"], 9)
         self.assertEqual(checkpoint(events, "elapsed_s", 120)["cost"], 10)
 
+    def test_missing_result(self):
+        with TemporaryDirectory() as output, patch("report.OUTPUT", Path(output)):
+            row = audit("segment", 0)
+        self.assertEqual((row["instance"], row["seed"], row["arm"]), ("A", 1, "segment"))
+        self.assertEqual(row["status"], "MISSING_RESULT")
+        self.assertEqual((row["budget_s"], row["limit_s"]), (60, 120))
+        self.assertIsNone(row["solve_s_1x_cost"])
+        self.assertIsNone(row["solve_s_1x_time"])
+
     def test_missing_incumbents(self):
         ref = dict(instance="A", node_median="10", gurobi_cost="", budget_s="60")
-        group = [dict(arm="native", status="FEASIBLE", state="COMPLETED", solve_s_1x_cost=i,
+        group = [dict(arm="native", status="FEASIBLE", solve_s_1x_cost=i,
                       peak_rss_gib=1, rss_over_32_gib=False) for i in range(1, 11)]
         for row in group[6:]:
             row.update(status="NO_SOLUTION_RETURNED", solve_s_1x_cost=None)

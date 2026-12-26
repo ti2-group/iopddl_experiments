@@ -1,10 +1,9 @@
-"""Audit the entire design, including failures, then score strict deadline views."""
+"""Report all expected OpenXLA trials and score the validated deadline checkpoints."""
 import csv
 import json
+import re
 from collections import Counter
 from decimal import Decimal
-from pathlib import Path
-import re
 from statistics import median
 
 from run import ARMS, ROOT, OUTPUT, SEEDS, INSTANCES, budget, trial
@@ -21,16 +20,15 @@ def write(name, rows):
         writer.writerows(rows)
 
 
-def audit(arm, task, job, accounting):
+def audit(arm, task):
     instance, seed = trial(task)
     folder = OUTPUT / "runs" / arm / instance / str(seed)
     result = read_json(folder / "result.json")
     info = result or read_json(folder / "process.json") or read_json(folder / "launch.json")
-    state, host, resources = accounting.get(job, ("", "", ""))
     status = result.get("native", {}).get("status")
     parameters = info.get("parameters") or ""
     if not result:
-        status = "UNSCORED"
+        status = "MISSING_RESULT"
     elif result["exit_code"] or not status:
         status = "PROCESS_ERROR"
     elif (info["seed"] != seed or info["instance"] != instance or info["arm"] != arm
@@ -41,8 +39,7 @@ def audit(arm, task, job, accounting):
         status = "CHECK_LOG"
     peak = info.get("peak_rss_kib")
     cgroup = info.get("cgroup_peak_bytes")
-    row = dict(instance=instance, seed=seed, arm=arm, job=job, state=state,
-               host=host or info.get("host"), resources=resources, status=status,
+    row = dict(instance=instance, seed=seed, arm=arm, status=status,
                budget_s=budget(instance), limit_s=budget(instance) * max(ARMS[arm]),
                setup_s=info.get("setup_s"), elapsed_s=info.get("elapsed_s"),
                callbacks=info.get("callbacks"), invalid=info.get("invalid"),
@@ -63,8 +60,7 @@ def summary(group, clock, multiple, ref):
     field = f"{clock}_{multiple}x_cost"
     costs = [r[field] for r in group if r[field] is not None]
     valid_runs = [r for r in group if r["status"] in
-                  {"OPTIMAL", "FEASIBLE", "NO_SOLUTION_RETURNED"} and
-                  r["state"] in {"", "COMPLETED"}]
+                  {"OPTIMAL", "FEASIBLE", "NO_SOLUTION_RETURNED"}]
     # Ten-seed median with absent incumbents valued at infinity.
     med = None
     if len(valid_runs) == len(SEEDS) and len(costs) >= 6:
@@ -83,14 +79,9 @@ def summary(group, clock, multiple, ref):
 
 
 def main():
-    arrays = dict(line.split() for line in (OUTPUT / "arrays.txt").read_text().splitlines())
-    accounting = {}
-    if (OUTPUT / "accounting.txt").exists():
-        for line in (OUTPUT / "accounting.txt").read_text().splitlines():
-            job, state, host, resources = line.split("|")
-            accounting[job] = state, host, resources
-    rows = [audit(arm, i, f"{arrays[arm]}_{i}", accounting)
-            for arm in ARMS for i in range(len(SEEDS) * len(INSTANCES))]
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    rows = [audit(arm, task) for arm in ARMS
+            for task in range(len(SEEDS) * len(INSTANCES))]
     write("trials.csv", rows)
     with (ROOT.parent / "data/xla_reference.csv").open() as f:
         refs = {r["instance"]: r for r in csv.DictReader(f)}
@@ -104,7 +95,6 @@ def main():
     write("comparison.csv", summaries)
     for arm in ARMS:
         print(arm, Counter(r["status"] for r in rows if r["arm"] == arm))
-    print("Non-completed jobs", Counter(r["state"] for r in rows if r["state"] != "COMPLETED"))
 
 
 if __name__ == "__main__":

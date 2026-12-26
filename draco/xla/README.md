@@ -73,16 +73,24 @@ sbatch --wait -p standard -t 04:00:00 build.slurm
 mkdir -p logs
 smoke=$(sbatch --parsable --wait -J xla-check -t 00:05:00 -o check-%j.log run.slurm smoke)
 bash submit.sh "${smoke%%;*}"
-dependency=$(awk '{print $2}' output/arrays.txt | paste -sd: -)
-sbatch --dependency=afterany:"$dependency" collect.slurm
 ```
 
 The smoke test checks both encodings against exhaustive enumeration and the
-original evaluator. New run logs and CSVs go under `output/`. Set
-`IOPDDL_XLA_OUT` to an absolute path for another campaign. To rescore an
-archived campaign, extract its log archives into the output directory, copy
-`arrays.txt` and `accounting.txt` from [the archived provenance](../data/xla-provenance)
-into that directory, and run `"$PYTHON" report.py`.
+original evaluator. `submit.sh` queues the report to run after both arrays
+finish, including when some tasks fail. Run logs, `trials.csv` and
+`comparison.csv` go under `output/` by default. Set `IOPDDL_XLA_OUT` to an
+absolute path for another campaign.
+
+To regenerate the reports from the archived run JSON, run the following from
+this directory with an empty output directory.
+
+```bash
+export IOPDDL_XLA_OUT=/absolute/path/to/archive-output
+mkdir -p "$IOPDDL_XLA_OUT"
+tar -xzf ../data/xla-native-logs.tar.gz -C "$IOPDDL_XLA_OUT"
+tar -xzf ../data/xla-segment-logs.tar.gz -C "$IOPDDL_XLA_OUT"
+"${PYTHON:-python3}" -B report.py
+```
 
 ## Reading the outputs
 
@@ -91,9 +99,11 @@ into that directory, and run `"$PYTHON" report.py`.
   events, the returned plan if any, and validated deadline vectors. Peak
   RSS covers construction and solve. The separate cgroup metric also includes
   cache and launcher overhead. Each is flagged at strictly greater than 32 GiB.
-* [`xla_trials.csv`](../data/xla_trials.csv) enumerates all 500 assignments, including failures, with both
-  timing conventions. Empty costs indicate no validated vector by that time
-  or unfinished work. Check status and Slurm state. Missing memory is unknown.
+* [`xla_trials.csv`](../data/xla_trials.csv) lists all 500 expected trials with solver
+  status, budgets, timings, and validated checkpoint costs. `MISSING_RESULT` marks
+  trials without a final `result.json`. Available timing and memory measurements
+  from partial runs are retained. Empty costs mean no validated cost was recorded
+  for that checkpoint.
 * [`xla_comparison.csv`](../data/xla_comparison.csv) has 25 × 3 × 2 rows. The median requires ten clean
   trials, treats missing feasible solutions as infinity, and stays blank
   unless at least six found a solution. Counts and partial best costs remain
