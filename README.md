@@ -50,6 +50,14 @@ bash convergence_and_ablation_experiment/convergence_global_penalty.sh
 
 The directory includes solver logs, parsing scripts, and parsed data.
 
+### Crosscut analysis
+
+[Tables S10 and S11](crosscuts/results/tables.md) compare node matching,
+node and resharding matching, and oracle grouping across four benchmark
+pairs. Run `uv run --locked crosscuts/report.py` to regenerate the tables
+from the ten-seed convergence logs and certified bounds. See the
+[reproduction instructions](crosscuts/README.md) for fresh runs on Slurm.
+
 ### Lower bounds
 
 [Results](lower_bounds/bounds.csv) · [Settings by instance](lower_bounds/config.json) · [Logs](lower_bounds/logs)
