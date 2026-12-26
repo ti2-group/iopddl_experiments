@@ -10,7 +10,8 @@ from math import inf, isfinite
 from pathlib import Path
 from statistics import median
 
-from prepare import CONFIG, PAIRS, ROOT, SEEDS
+from prepare import CONFIG, PAIRS, PLANS, ROOT, SEEDS
+from pricing import solver_for
 from trial import ARMS, HERE, WORK, mapping
 
 RESULTS = HERE / "results"
@@ -86,6 +87,10 @@ def collect(dest):
             result = json.loads((folder / "result.json").read_text())
             if (result["pair"], result["variant"]) != (pair, variant):
                 raise ValueError(f"Wrong bound in {folder}")
+            # The original CP-SAT job files predate the solver field.
+            result.setdefault("solver", "cp_sat")
+            if result["solver"] != solver_for(pair, variant):
+                raise ValueError(f"Wrong bound solver in {folder}")
             history = [json.loads(s) for s in (folder / "bounds.jsonl").read_text().splitlines()]
             last = 0
             for event in history:
@@ -208,6 +213,15 @@ def report(dest):
         raise ValueError("Incomplete study")
     summary = {k: aggregate(v) for k, v in groups.items()}
     for (pair, variant), bound in reduced.items():
+        if bound["solver"] != solver_for(pair, variant):
+            raise ValueError(f"Wrong solver for {pair}-{variant}")
+        if bound["solver"] == "toulbar":
+            if (
+                int(bound["initial_upper"]) != PLANS[f"{pair}-{variant}"]["cost"]
+                or bound["plan_seed"]
+            ):
+                raise ValueError(f"{pair} {variant}: expected the saved S10 plan")
+            continue
         trials = groups["iopddl", pair, variant]
         hints = [(t["cost"], t["seed"]) for t in trials if t["cost"] is not None]
         if min(hints) != (int(bound["initial_upper"]), int(bound["plan_seed"])):
@@ -232,8 +246,9 @@ def report(dest):
         for variant in MATCHES:
             b = reduced[pair, variant]
             dual = max(int(b["lower"]), original[pair[1]])
+            saved = PLANS.get(f"{pair}-{variant}", {}).get("cost")
             feasible = min(
-                [int(b["upper"])]
+                [int(b["upper"]), saved if saved is not None else inf]
                 + [
                     t["cost"]
                     for m in ARMS
@@ -254,7 +269,9 @@ def report(dest):
                     target_reference=target,
                     full_bound=original[pair[0]],
                     inherited=original[pair[1]],
-                    cp_sat=int(b["lower"]),
+                    cp_sat=int(b["lower"]) if b["solver"] == "cp_sat" else None,
+                    toulbar=int(b["lower"]) if b["solver"] == "toulbar" else None,
+                    saved_plan=saved,
                     lower=dual,
                     feasible=feasible,
                 )
@@ -284,8 +301,9 @@ def report(dest):
         "[Exact costs](costs.csv) · [Per-seed results](trials.csv)",
         "",
         "S10 uses the original unrestricted median cost. Each reduced cell shows the "
-        "proven minimum increase (clipped at zero) / best feasible increase. "
-        "Zero on the left means the bounds establish no positive increase.",
+        "proven increase (floored at zero) / change in the best feasible cost. "
+        "Negative changes mean the plan beats the historical median. "
+        "These two statistics are not interval endpoints.",
         "",
     ]
     text += table("## S10 · Cost increase", headers[:-1], costs)

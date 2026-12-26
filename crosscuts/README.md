@@ -9,10 +9,15 @@ XLA table used one seed. Both solvers run the oracle variant here.
 
 ### Findings from this run
 
-* CP-SAT certifies both C/M optima and the E/O node-match optimum.
-  With node and resharding matching, the proven increases are 0.54%
-  for C/M and 0.57% for E/O. For D/N and I/R that variant still has no
-  proven positive increase over the reference.
+* Node matching raises cost by at least 38.70% for D/N and 31.63% for I/R
+  relative to the historical unrestricted median. The best feasible plans
+  cost 38.79% and 33.23% more, respectively.
+* With node and resharding matching, the D/N and I/R plans beat that median
+  by 0.41% and 1.14%. The median summarizes heuristic runs. The same plans
+  are feasible on the unrestricted graphs at the same costs.
+* CP-SAT certifies both C/M optima and the E/O node-match optimum. With
+  node and resharding matching, the proven increases are 0.54% for C/M
+  and 0.57% for E/O.
 * XLA reached 5× in 33 of 40 full runs, 5 of 40 node-match runs,
   0 of 40 node-plus-resharding runs and 10 of 40 oracle runs.
   All ten oracle hits were on C/M.
@@ -52,20 +57,57 @@ C++ check against the contest cost tables and memory limits.
 For each pair the denominator is the original ten-seed median cost of
 our unrestricted solver from Table S4, recovered from
 [convergence.json](../convergence_and_ablation_experiment/convergence.json).
-For a bound L and reference C the minimum increase is max(0, 100 × (L/C − 1)).
-The feasible increase uses the least validated cost found for that variant.
-The full-Crosscut column uses the [published full bounds](../lower_bounds/bounds.csv).
+Each reduced cell reports two statistics. The proven increase is
+`max(0, 100 × (L/C − 1))` for lower bound L and reference C. The change in
+feasible cost is `100 × (U/C − 1)` for the cheapest validated plan U. The
+first statistic has a zero floor. The second can be negative. The full
+column uses the [published full bounds](../lower_bounds/bounds.csv).
 
-The eight reduced problems use the same [CP-SAT formulation](../lower_bounds/cp_sat.py)
-as the lower-bound experiment, with edge marginals, an exact segment tree
-in bytes, and a one-hour budget including model setup. The best feasible
-IOPDDL plan from the ten trials on that exact variant provides the hint and
-cutoff. The unrestricted bound also applies because each reduced graph
-only adds constraints to the unrestricted problem. We report the stronger
-of the two and retain both values in [costs.csv](results/costs.csv).
-The lower-bound solver is separate from the cold-start XLA trials. Only
-bounds recorded before 3,600 seconds count. Shutdown may take longer.
-The full dual trace is in [bound_history.csv](results/bound_history.csv).
+The [bound jobs](lower.py) have a one-hour limit including model setup.
+Each reduced graph only adds constraints to its unrestricted counterpart,
+so we use the larger of the job's bound and the unrestricted bound.
+[costs.csv](results/costs.csv) lists these separately, along with the
+saved plan cost and the final values. [bounds.csv](results/bounds.csv)
+records solver, runtime to best bound, total runtime and peak RSS.
+[bound_history.csv](results/bound_history.csv) contains the dual updates.
+
+* **D/N and I/R node match** use one Toulbar2 worker with root VAC and the
+  two fixed memory multipliers per pair in [pricing.py](pricing.py).
+  The seed comes from the N or R entry in [config.json](../lower_bounds/config.json).
+  We price the original nodes before merging tied strategies. Each price
+  is an integer divided by 2^48 and applies to one interval between sorted
+  distinct lifetime endpoints. We round each node's total penalty down,
+  then subtract the floor of capacity times the sum of prices from each
+  inner lower bound. The saved node plan supplies the cutoff.
+  `RELAXATION_SOLVED` means the fixed-price problem was solved exactly.
+  The `closed` column refers to the original memory-constrained problem.
+* **The other six jobs** use the [CP-SAT formulation](../lower_bounds/cp_sat.py)
+  with edge marginals and a segment tree in bytes. The best feasible
+  IOPDDL plan from the ten trials on that variant provides the hint and cutoff.
+
+[plans.json.gz](results/plans.json.gz) contains four feasible assignments
+from the Lagrangian search, keyed by pair and variant. Each entry contains
+the original integer cost and one strategy per node. These plans are
+additional candidates for S10 only. They never enter the cold-start trials
+or the S11 targets. [prepare.py](prepare.py) checks their costs, edges
+and memory caps on both the generated variants and the original N/R
+benchmarks after mapping the strategy indices back.
+
+To check all four plans and replay both Toulbar2 bounds without Slurm,
+XLA or a new ten-seed run, use a fresh work directory and the original
+[benchmarks](../README.md). Run from the repository root with CPython
+3.12 or 3.13 and the locked environment.
+
+```bash
+uv run --locked crosscuts/prepare.py ../benchmarks DN IR
+uv run --locked crosscuts/lower.py 1  # D/N node
+uv run --locked crosscuts/lower.py 3  # I/R node
+```
+
+The expected lower bounds are 279,622,236,558 and 487,918,754,266.
+The commands write to `crosscuts/work/bounds/` and refuse to overwrite a run.
+The saved multipliers and plans let you reproduce the results without
+repeating the search that selected them.
 
 ### S11
 
@@ -154,7 +196,8 @@ The checkout, environment and generated files must be shared across nodes.
 The published trials ran on Draco Intel Xeon Platinum 8360Y CPUs. Each
 convergence trial is pinned to eight physical cores. We request 32 GiB for
 IOPDDL and 64 GiB for XLA, with full node memory for XLA on `both`.
-The separate CP-SAT bound jobs get full node memory and 24 workers
+The two Toulbar2 jobs request one core and 8 GiB each.
+The six CP-SAT bound jobs get full node memory and 24 workers
 except for I/R node + resharding, which uses eight. Its initial 24-worker
 attempt exhausted RAM after 55m13s and its partial bound is excluded.
 The measured peak RSS and the 32 GiB threshold flag are in the trial CSV.

@@ -1,4 +1,4 @@
-"""One hour from model loading through CP-SAT, with the best validated IOPDDL plan."""
+"""Compute one S10 bound with the selected solver, including model setup."""
 
 import time
 
@@ -9,9 +9,25 @@ import json
 import os
 import resource
 import socket
-from prepare import PAIRS, SEEDS, evaluate
-from cp_sat import solve
+import sys
+from prepare import CONFIG, PAIRS, PLANS, SEEDS, evaluate
+import cp_sat
+import pricing
 from trial import WORK, save
+
+
+def trial_hint(pair, variant):
+    inputs = WORK / "runs/iopddl" / pair / variant
+    candidates = []
+    for seed in SEEDS:
+        result = json.loads((inputs / str(seed) / "result.json").read_text())
+        if result["best"] is not None:
+            candidates.append((result["best"], seed))
+    if not candidates:
+        raise ValueError(f"No feasible IOPDDL plan for {pair}-{variant}")
+    cap, seed = min(candidates)
+    hint = json.loads((inputs / str(seed) / "best.json").read_bytes())
+    return cap, seed, hint
 
 
 def lower_bound(task, seconds, workers):
@@ -21,23 +37,22 @@ def lower_bound(task, seconds, workers):
     folder = WORK / "bounds" / key
     folder.mkdir(parents=True, exist_ok=False)
     problem = json.loads((WORK / "inputs" / f"{key}.json").read_bytes())["problem"]
-    inputs = WORK / "runs/iopddl" / pair / variant
-    candidates = []
-    for seed in SEEDS:
-        result = json.loads((inputs / str(seed) / "result.json").read_text())
-        if result["best"] is not None:
-            candidates.append((result["best"], seed))
-    if not candidates:
-        raise ValueError(f"No feasible IOPDDL plan for {key}")
-    cap, seed = min(candidates)
-    hint = json.loads((inputs / str(seed) / "best.json").read_bytes())
+    solver = pricing.solver_for(pair, variant)
+    if solver == "toulbar":
+        cap, seed, hint = PLANS[key]["cost"], None, PLANS[key]["strategies"]
+        solver_seed = CONFIG["instances"][pair[1]]["solver_seed"]
+        workers = 1
+    else:
+        cap, seed, hint = trial_hint(pair, variant)
+        solver_seed = 1
     if evaluate(problem, hint) != cap:
         raise ArithmeticError("Invalid reduced-graph hint")
     result = dict(
         pair=pair,
         variant=variant,
+        solver=solver,
         workers=workers,
-        solver_seed=1,
+        solver_seed=solver_seed,
         plan_seed=seed,
         initial_upper=cap,
         upper=cap,
@@ -58,8 +73,7 @@ def lower_bound(task, seconds, workers):
             raise ArithmeticError("Dual exceeds feasible plan")
         if elapsed <= seconds and lower > result["lower"]:
             result.update(lower=lower, best_s=elapsed)
-            with (folder / "bounds.jsonl").open("a") as stream:
-                print(json.dumps(dict(seconds=elapsed, lower=lower, source=source)), file=stream)
+            print(json.dumps(dict(seconds=elapsed, lower=lower, source=source)), file=stream)
 
     def check(p, plan):
         cost = evaluate(p, plan)
@@ -70,12 +84,19 @@ def lower_bound(task, seconds, workers):
             save(folder / "best.json", plan)
         return cost
 
-    params = dict(strategies=hint, cost=cap, workers=workers, solver_seed=1)
-    status = solve(problem, params, remaining, emit, check)
+    with (folder / "bounds.jsonl").open("w", buffering=1) as stream:
+        if solver == "toulbar":
+            status = pricing.solve(problem, pair, hint, solver_seed, remaining, emit)
+        else:
+            params = dict(strategies=hint, cost=cap, workers=workers, solver_seed=solver_seed)
+            status = cp_sat.solve(problem, params, remaining, emit, check)
+    if result["best_s"] is None:
+        raise TimeoutError(f"No positive lower bound within {seconds}s for {key}")
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     result.update(
         status=status,
         elapsed_s=time.monotonic() - START,
-        peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        peak_rss_kib=rss // 1024 if sys.platform == "darwin" else rss,
         closed=result["lower"] == result["upper"],
     )
     save(folder / "result.json", result)

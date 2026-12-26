@@ -1,23 +1,90 @@
 """Small tests of the transformations, seed grid and censored statistics."""
 
+import sys
 import unittest
 from itertools import product
+from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from prepare import (
     PAIRS,
+    PLANS,
     SEEDS,
     INFINITE_COST,
     components,
     equality,
+    evaluate,
     original_ids,
     partition,
     signatures,
 )
-from report import aggregate, references, summarize
+from pricing import NODE_PRICES, SCALE, price_and_merge, solve, solver_for
+from report import RESULTS, aggregate, read, references, report, summarize
 from trial import ARMS, mapping
 
 
 class CrosscutTests(unittest.TestCase):
+    def test_s10_routes(self):
+        routes = {(p, v) for p in PAIRS for v in ("node", "both") if solver_for(p, v) == "toulbar"}
+        self.assertEqual(routes, {("DN", "node"), ("IR", "node")})
+        self.assertEqual(set(PLANS), {"DN-node", "DN-both", "IR-node", "IR-both"})
+
+    def test_prices_precede_contraction(self):
+        # Both tied nodes have odd usage. Pricing the sum would charge one too much.
+        graph = dict(
+            nodes=dict(
+                costs=[[3, 5], [2, 4], [6, 9]],
+                usages=[[1, 3], [3, 1], [4, 4]],
+                intervals=[[0, 2], [0, 1], [1, 2]],
+            ),
+            edges=dict(
+                nodes=[[0, 1], [1, 0], [2, 0]],
+                costs=[equality(2), [2, 0, 0, 7], [5, 1, 2, 3]],
+            ),
+            usage_limit=7,
+        )
+        plan = [0, 0, 1]
+        reduced, hint, cap, correction = price_and_merge(graph, plan, [(0, SCALE // 2)])
+        self.assertEqual(hint, [0, 1])
+        self.assertEqual(cap, evaluate(graph, plan) + 1)
+        self.assertEqual(correction, 3)
+        for a, b in product(range(2), repeat=2):
+            self.assertEqual(evaluate(reduced, [a, b]), evaluate(graph, [a, a, b]) + 1)
+        for bad in ([(0, -1)], [(2, 1)], [(0, 1), (0, 2)]):
+            with self.assertRaises(ValueError):
+                price_and_merge(graph, plan, bad)
+
+        def oracle(problem, start, remaining, emit):
+            self.assertEqual(start["toulbar"]["prices"], [])
+            self.assertEqual(start["cost"], cap)
+            emit(cap - 1, "vac", 0)
+
+        events = []
+        with patch.dict(sys.modules, {"_toulbar": SimpleNamespace(solve=oracle)}):
+            with patch.dict(NODE_PRICES, {"test": [(0, SCALE // 2)]}):
+                solve(graph, "test", plan, 1, lambda: 60, lambda *e: events.append(e))
+        self.assertEqual(events, [(cap - 1 - correction, "vac", 0)])
+
+    def test_s10_uses_saved_plans_and_preserves_s11(self):
+        with TemporaryDirectory() as temp:
+            dest = Path(temp)
+            for name in ("convergence.jsonl.gz", "bounds.csv"):
+                copyfile(RESULTS / name, dest / name)
+            report(dest)
+            for row in read(dest / "costs.csv"):
+                key = f"{row['pair']}-{row['variant']}"
+                if key in PLANS:
+                    self.assertEqual(int(row["feasible"]), PLANS[key]["cost"])
+                    if row["variant"] == "both":
+                        self.assertLess(int(row["feasible"]), int(row["median_reference"]))
+                    else:
+                        self.assertEqual(row["lower"], row["toulbar"])
+            for name in ("trials.csv", "medians.csv"):
+                self.assertEqual((dest / name).read_bytes(), (RESULTS / name).read_bytes())
+
     def test_nodes_can_reconnect_across_a_mismatch(self):
         costs = [[0, 3], [0, 2], [0, 3], [0, 3]]
         groups = list(components([(0, 1), (1, 2), (2, 3)]))

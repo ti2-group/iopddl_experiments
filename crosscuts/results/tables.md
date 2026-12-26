@@ -2,16 +2,16 @@
 
 [Methods and reproduction](../README.md) · [Convergence curves](convergence.pdf) · [Exact costs](costs.csv) · [Per-seed results](trials.csv)
 
-S10 uses the original unrestricted median cost. Each reduced cell shows the proven minimum increase (clipped at zero) / best feasible increase. Zero on the left means the bounds establish no positive increase.
+S10 uses the original unrestricted median cost. Each reduced cell shows the proven increase (floored at zero) / change in the best feasible cost. Negative changes mean the plan beats the historical median. These two statistics are not interval endpoints.
 
 ## S10 · Cost increase
 
 | Pair | Full | Node match | Node + resharding |
 | --- | ---: | ---: | ---: |
 | C/M | 68.4% | 26.37% / 26.37% | 0.54% / 0.54% |
-| D/N | 53.4% | 0.00% / 39.45% | 0.00% / 1.71% |
+| D/N | 53.4% | 38.70% / 38.79% | 0.00% / -0.41% |
 | E/O | 48.9% | 25.42% / 25.42% | 0.57% / 4.07% |
-| I/R | 57.4% | 26.25% / 33.63% | 0.00% / 3.58% |
+| I/R | 57.4% | 31.63% / 33.23% | 0.00% / -1.14% |
 
 S11 uses the best archived unrestricted plan per pair. All entries use ten seeds. Misses count as infinite before taking medians. A dash means no finite median.
 

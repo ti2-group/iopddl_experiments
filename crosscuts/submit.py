@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from prepare import PAIRS, ROOT, SEEDS
+from pricing import solver_for
 from trial import WORK, mapping
 
 
@@ -64,24 +65,36 @@ def main():
     control = submit_trials("iopddl", ("none", "oracle"), "cc-controls", "32G", 9, 32)
     native = submit_trials("xla", ("full", "node", "oracle"), "cc-xla", "64G", 20, 24)
     large = submit_trials("xla", ("both",), "cc-xla-big", "0", 23, 6)
-    # The I/R resharding model (task 7) needs fewer LP replicas to fit in RAM.
+    # Toulbar2 uses the saved plan. CP-SAT needs the fresh IOPDDL trials.
+    # I/R node + resharding needs fewer CP-SAT workers to fit in RAM.
+    batches = {}
+    for variant in ("node", "both"):
+        for i, pair in enumerate(PAIRS):
+            task = i if variant == "node" else i + len(PAIRS)
+            workers = 8 if (pair, variant) == ("IR", "both") else 24
+            solver = solver_for(pair, variant)
+            if solver == "toulbar":
+                workers = 1
+            batches.setdefault((solver, workers), []).append(str(task))
+
     bounds = []
-    for indices, workers in [("0-6", 24), ("7", 8)]:
+    for (solver, workers), indices in batches.items():
+        toulbar = solver == "toulbar"
+        resources = ["--mem=8G"] if toulbar else ["--exclusive", "--mem=0"]
         bounds.append(
             submit(
-                "cc-bound",
+                "cc-toulbar" if toulbar else "cc-bound",
                 [
-                    f"--array={indices}",
+                    f"--array={','.join(indices)}",
                     f"-c{workers}",
-                    "--exclusive",
-                    "--mem=0",
+                    *resources,
                     "--time=68",
                     "crosscuts/run.slurm",
                     "lower",
                     "--workers",
                     str(workers),
                 ],
-                [match],
+                [prep if toulbar else match],
             )
         )
     submit(

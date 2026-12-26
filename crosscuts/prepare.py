@@ -1,6 +1,7 @@
 """Reconstruct the five graphs for each of the four Crosscut pairs."""
 
 from collections import defaultdict, deque
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -15,6 +16,10 @@ PAIRS = ("CM", "DN", "EO", "IR")
 VARIANTS = ("node", "both", "oracle")
 SEEDS = (1, 43, 1457, 789, 2468, 3579, 9876, 5432, 6543, 8765)
 CONFIG = json.loads((ROOT / "lower_bounds/config.json").read_text())
+
+# Additional feasible solutions for S10. Convergence trials always start cold.
+with gzip.open(ROOT / "crosscuts/results/plans.json.gz") as stream:
+    PLANS = json.load(stream)
 
 
 def edges(problem):
@@ -194,6 +199,13 @@ def prepare(pair, benchmarks, dest):
             and evaluate(problem, oracle) != CONFIG["inputs"][pair[1]]["cost"]
         ):
             raise ValueError("Unrestricted reference plan not preserved")
+        saved = PLANS.get(f"{pair}-{name}")
+        if saved:
+            x = saved["strategies"]
+            original = [domain.index(s) for domain, s in zip(ids, x, strict=True)]
+            if evaluate(problem, x) != saved["cost"] or evaluate(free, original) != saved["cost"]:
+                raise ValueError(f"Incorrect S10 plan for {pair}-{name}")
+            print(f"{pair}-{name} verified feasible cost {saved['cost']}", flush=True)
         choices = [len(costs[i]) for i in set(followers(costs, graph.items())) if len(costs[i]) > 1]
         path = dest / f"{pair}-{name}.json"
         data = json.dumps({"problem": problem}, separators=(",", ":")).encode()
