@@ -2,12 +2,32 @@
 """Submit the Gemma CPU and GPU stages, or dispatch a Slurm array task."""
 
 import argparse
+import getpass
+from itertools import batched, groupby
 import os
 from pathlib import Path
 import subprocess
 import sys
 
-from experiment import HERE, MESHES, case_iter, read, save
+from experiment import HERE, MESHES, case_iter, checkpoints, read, save
+
+
+REPLAY_BATCH_SIZE = 20
+MAX_QUEUED_TASKS = 100
+
+
+def task_batches(stage, mesh=None):
+    """Return one group of cases per Slurm array task."""
+    cases = list(case_iter())
+    if stage == "measure":
+        return list(batched((case for case in cases if case.mesh == mesh), REPLAY_BATCH_SIZE))
+    if stage == "solve-long":
+        return [(case,) for case in cases if case.mesh == mesh
+                and checkpoints(case.workload, case.solver)[-1] == 3600]
+    short = (case for case in cases if checkpoints(case.workload, case.solver)[-1] == 300)
+    # Keep the short solves for one exported graph together. Each seed
+    # still runs in a fresh process, including both solvers for inference.
+    return [tuple(seeds) for _, seeds in groupby(short, key=lambda case: (case.mesh, case.workload, case.arm))]
 
 
 def submit(args):
@@ -21,7 +41,7 @@ def submit(args):
         "account", "gpu_4_node", "gpu_8_node", "cpu_partition",
         "gpu_partition", "cpu_memory", "solve_parallelism",
     )}
-    settings.update(checkpoint=str(checkpoint), python=sys.executable)
+    settings.update(checkpoint=str(checkpoint), python=sys.executable, layout="packed-training-inference")
     if record.is_file():
         previous = read(record)
         previous.setdefault("cpu_memory", "256G")  # Memory in earlier submission records.
@@ -30,17 +50,26 @@ def submit(args):
     save(record, settings)
     cpu = ["--partition", args.cpu_partition, "-c8", "--hint=nomultithread", f"--mem={args.cpu_memory}"]
     gpu = ["--partition", args.gpu_partition, "--exclusive", "-c24", "--mem=340G",
-           "--time=02:40:00"]
+           "--time=1-00:00:00"]
     common = ["sbatch", "--parsable", "-N1", "-n1", "--no-requeue"]
     if args.account is not None:
         common.extend(["--account", args.account])
     base = [str(HERE / "job.slurm"), sys.executable, str(HERE / "schedule.py")]
 
-    def queue(name, stage, flags, mesh=None):
+    def queue(name, stage, flags, count, parallelism, mesh=None):
         record = logs / f"{name}.id"
         if not record.is_file():
+            active = subprocess.check_output(
+                ["squeue", "--noheader", "--array", "--format=%i", "--user", getpass.getuser()], text=True,
+            ).splitlines()
+            if len(active) + count > MAX_QUEUED_TASKS:
+                raise SystemExit(
+                    f"{name} needs {count} task slots. {len(active)} are in use "
+                    f"out of {MAX_QUEUED_TASKS}. Repeat this submission when slots free up."
+                )
             command = [*common, "--job-name", f"gemma-{name}",
                        "--output", str(logs / f"{name}-%A_%a.log"), *flags,
+                       f"--array=0-{count - 1}%{parallelism}",
                        *base, stage, str(run), str(checkpoint)]
             if mesh:
                 command.append(mesh)
@@ -50,18 +79,26 @@ def submit(args):
         print(f"{name} {job_id}")
         return job_id
 
-    prepare = queue("prepare", "prepare", [*cpu, "--time=00:45:00", f"--array=0-{len(MESHES) - 1}%1"])
-    trials = list(case_iter())
-    solve = queue("solve", "solve", [
-        *cpu, "--time=01:35:00", f"--array=0-{len(trials) - 1}%{args.solve_parallelism}",
-        "--kill-on-invalid-dep=yes", f"--dependency=afterok:{prepare}",
-    ])
-    for mesh, node in (("4", args.gpu_4_node), ("8", args.gpu_8_node)):
-        count = sum(case[0] == mesh for case in trials)
-        queue(f"replay{mesh}", "measure", [
-            *gpu, "--nodelist", node, f"--gres=gpu:v100:{mesh}", f"--array=0-{count - 1}%1",
-            "--kill-on-invalid-dep=yes", f"--dependency=afterany:{solve},afterok:{prepare}",
-        ], mesh)
+    long_counts = {mesh: len(task_batches("solve-long", mesh)) for mesh in MESHES}
+    short_count = len(task_batches("solve-short"))
+    replay_counts = {mesh: len(task_batches("measure", mesh)) for mesh in ("4", "8")}
+    long_total = sum(long_counts.values())
+    total = len(MESHES) + long_total + short_count + sum(replay_counts.values())
+    print(f"Planned Slurm tasks: {total} ({long_total} individual long solves, "
+          f"{short_count} packed short-solve jobs)")
+    prepare = queue("prepare", "prepare", [*cpu, "--time=00:45:00"], len(MESHES), 1)
+    solve_flags = [*cpu, "--kill-on-invalid-dep=yes", f"--dependency=afterok:{prepare}"]
+    short = queue("solve-short", "solve-short", [*solve_flags, "--time=02:30:00"],
+                  short_count, args.solve_parallelism)
+    replay_nodes = {"4": args.gpu_4_node, "8": args.gpu_8_node}
+    for mesh in MESHES:
+        long = queue(f"solve-long{mesh}", "solve-long", [*solve_flags, "--time=01:35:00"],
+                     long_counts[mesh], args.solve_parallelism, mesh)
+        if mesh in replay_nodes:
+            queue(f"replay{mesh}", "measure", [
+                *gpu, "--nodelist", replay_nodes[mesh], f"--gres=gpu:v100:{mesh}",
+                "--kill-on-invalid-dep=yes", f"--dependency=afterany:{long}:{short},afterok:{prepare}",
+            ], replay_counts[mesh], 1, mesh)
 
 
 def run_task(stage, run, checkpoint, mesh):
@@ -69,14 +106,23 @@ def run_task(stage, run, checkpoint, mesh):
     common = ["--run", run]
     if stage == "prepare":
         device_count = tuple(MESHES)[index]
-        command = ["optimize.py", "prepare", *common, "--mesh", device_count, "--checkpoint", checkpoint]
-    else:
-        cases = [case for case in case_iter() if not mesh or case[0] == mesh]
-        device_count, arm, solver, seed = cases[index]
-        trial = [*common, "--mesh", device_count, "--arm", arm, "--solver", solver, "--seed", str(seed)]
-        command = (["optimize.py", "solve", *trial] if stage == "solve"
-                   else ["measure.py", *trial, "--checkpoint", checkpoint])
-    os.execv(sys.executable, [sys.executable, str(HERE / command[0]), *command[1:]])
+        os.execv(sys.executable, [
+            sys.executable, str(HERE / "optimize.py"), "prepare",
+            *common, "--mesh", device_count, "--checkpoint", checkpoint,
+        ])
+    failed = False
+    for case in task_batches(stage, mesh)[index]:
+        trial = [*common, "--mesh", case.mesh, "--workload", case.workload,
+                 "--arm", case.arm, "--solver", case.solver, "--seed", str(case.seed)]
+        if stage == "measure":
+            command = [str(HERE / "measure.py"), *trial, "--checkpoint", checkpoint]
+        else:
+            command = [str(HERE / "optimize.py"), "solve", *trial]
+        print(f"{stage} {case.mesh}-GPU {case.workload} {case.arm} {case.solver} seed {case.seed}", flush=True)
+        if subprocess.run([sys.executable, *command]).returncode:
+            failed = True
+    if failed:
+        raise SystemExit(1)
 
 
 def main():
@@ -93,7 +139,7 @@ def main():
                        help="Memory per CPU export or solve (default: %(default)s)")
     start.add_argument("--gpu-partition", default="s_mgx1")
     start.add_argument("--solve-parallelism", type=int, default=2)
-    for stage in ("prepare", "solve", "measure"):
+    for stage in ("prepare", "solve-long", "solve-short", "measure"):
         task = commands.add_parser(stage)
         task.add_argument("run")
         task.add_argument("checkpoint")

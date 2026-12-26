@@ -1,7 +1,7 @@
 # Adapted from the jax-iopddl Gemma examples (MIT).
 # Copyright (c) Christoph Staudt and Mark Blacher.
 
-"""Frozen INT8 Gemma 2 27B and one rank-16 LoRA AdamW SFT update."""
+"""Frozen INT8 Gemma 2 27B training and autoregressive inference."""
 
 from collections import defaultdict
 import json
@@ -9,6 +9,8 @@ import math
 from pathlib import Path
 
 import numpy as np
+
+from experiment import OUTPUT_TOKENS, PROMPT_LENGTHS
 
 RANK = 16
 WORKLOAD_SEED = 42
@@ -81,12 +83,21 @@ def load_weights(checkpoint, schema, shardings):
     return weights
 
 
-def rms_norm(x, weight, epsilon):
+def rms_norm(x, weight, epsilon, *, precise=False):
     import jax.numpy as jnp
     from jax import lax
 
     y = x.astype(jnp.float32)
-    y = y * lax.rsqrt(jnp.mean(jnp.square(y), axis=-1, keepdims=True) + epsilon)
+    if precise:
+        import jax
+
+        # Widen short decode reductions to stabilize BF16 rounding across layouts.
+        with jax.enable_x64():
+            total = jnp.sum(jnp.square(y), axis=-1, keepdims=True, dtype=jnp.float64)
+        variance = total.astype(jnp.float32) / y.shape[-1]
+    else:
+        variance = jnp.mean(jnp.square(y), axis=-1, keepdims=True)
+    y = y * lax.rsqrt(variance + epsilon)
     return (y * (1 + weight.astype(jnp.float32))).astype(x.dtype)
 
 
@@ -101,7 +112,14 @@ def gemma_logits(weights, x, config, *, last_only=True):
     states = rms_norm(states, weights["model.norm.weight"], config["rms_norm_eps"])
     embedding = weights["model.embed_tokens.weight"]
     # Keep the direction of the tied embedding visible to auto-sharding.
-    logits = softcap(states @ embedding.T, config.get("final_logit_softcapping"))
+    if last_only:
+        # Keep vocabulary scores and their cross-device sum in FP32 for argmax.
+        import jax.numpy as jnp
+
+        scores = jnp.matmul(states, embedding.T, preferred_element_type=jnp.float32)
+    else:
+        scores = states @ embedding.T
+    logits = softcap(scores, config.get("final_logit_softcapping"))
     return logits[:, 0, :] if last_only else logits
 
 
@@ -260,6 +278,8 @@ def make_step(config, rank, alpha, learning_rate, weight_decay):
 
 
 class Workload:
+    replicated_args = (2,)
+
     def __init__(self, checkpoint: Path):
         self.checkpoint = checkpoint
         config = json.loads((checkpoint / "config.json").read_text())
@@ -289,6 +309,9 @@ class Workload:
         batch = tuple(jax.ShapeDtypeStruct(x.shape, x.dtype) for x in self.batch)
         return weights, state, batch
 
+    def save_batch(self, path):
+        np.savez(path, tokens=self.batch[0], targets=self.batch[1], mask=self.batch[2])
+
     def inputs(self, executable):
         import jax
 
@@ -301,3 +324,189 @@ class Workload:
         zeros = jax.tree.map(np.zeros_like, adapters)
         state = jax.device_put((adapters, zeros, zeros, np.int32(0)), state_layout)
         return weights, state, jax.device_put(self.batch, batch_layout)
+
+
+def bnb_int8_linear(x, weight, weight_scale, threshold):
+    import jax.numpy as jnp
+    from jax import lax
+
+    x_fp16 = x.astype(jnp.float16).astype(jnp.float32)
+    outliers = (jnp.abs(x_fp16) >= threshold if threshold > 0 else
+                jnp.zeros(x.shape, dtype=jnp.bool_))
+    outlier_columns = jnp.any(outliers, axis=tuple(range(x.ndim - 1)))
+    scale = jnp.max(jnp.where(outliers, 0, jnp.abs(x_fp16)), axis=-1, keepdims=True)
+    scaled = x_fp16 * (127 / jnp.where(scale > 0, scale, 1))
+    rounded = jnp.rint(jnp.clip(scaled, -127, 127)).astype(jnp.int8)
+    quantized = jnp.where(outlier_columns, jnp.int8(0), rounded)
+    contraction = (((x.ndim - 1,), (1,)), ((), ()))
+    accum = lax.dot_general(quantized, weight, contraction, preferred_element_type=jnp.int32)
+    base = (accum.astype(jnp.float32) * (scale * weight_scale) * 6.200124e-05).astype(x.dtype)
+    if threshold <= 0:
+        return base
+
+    # With no selected columns this dot adds zero. Keep it in the parent mesh
+    # so Shardy need not import two conditional regions for every projection.
+    selected = jnp.where(outlier_columns, x, 0)
+    dequantized = (weight.astype(jnp.float32) * (weight_scale[:, None] / 127)).astype(x.dtype)
+    correction = lax.dot_general(selected, dequantized, contraction, preferred_element_type=jnp.float32)
+    return (base.astype(jnp.float32) + correction).astype(x.dtype)
+
+
+def inference_prompt(workload):
+    """Reuse the fixed BOS and 511-token cycle from the archived prompts."""
+    short = np.asarray(json.loads(Path(__file__).with_name("prompt-512.json").read_text()),
+                       dtype=np.int32)
+    length = PROMPT_LENGTHS[workload]
+    return np.concatenate((short[:1], np.resize(short[1:], length - 1)))[None, :]
+
+
+def make_generate(config, output_tokens):
+    """Dense prefill followed by greedy decoding with a fixed-size KV cache."""
+    import jax
+    import jax.numpy as jnp
+    from jax import lax
+
+    head_dim = config["head_dim"]
+    kv_heads = config["num_key_value_heads"]
+    groups = config["num_attention_heads"] // kv_heads
+    layer_types = config.get("layer_types") or [
+        "sliding_attention" if i % 2 == 0 else "full_attention"
+        for i in range(config["num_hidden_layers"])
+    ]
+    rope_theta = (config.get("rope_parameters") or {}).get(
+        "rope_theta", config.get("rope_theta", 10000)
+    )
+    attention_scale = config["query_pre_attn_scalar"] ** -0.5
+    attention_cap = config.get("attn_logit_softcapping")
+    threshold = config["quantization_config"].get("llm_int8_threshold", 6.0)
+
+    def rotate(x, cos, sin):
+        left, right = jnp.split(x, 2, axis=-1)
+        return x * cos + jnp.concatenate((-right, left), axis=-1) * sin
+
+    def forward(weights, ids, positions, cache, cache_length):
+        embedding = weights["model.embed_tokens.weight"]
+        x = embedding[ids] * jnp.asarray(math.sqrt(config["hidden_size"]), embedding.dtype)
+        input_length = x.shape[1]
+        precise = input_length == 1
+        inverse_freq = rope_theta ** (-jnp.arange(0, head_dim, 2, dtype=jnp.float32) / head_dim)
+        angles = positions[:, None] * inverse_freq[None, :]
+        angles = jnp.concatenate((angles, angles), axis=-1)[None, :, None, :]
+        cos, sin = jnp.cos(angles).astype(x.dtype), jnp.sin(angles).astype(x.dtype)
+        keys = jnp.arange(input_length if cache is None else cache_length)
+        distance = positions[:, None] - keys[None, :]
+        causal = distance >= 0
+        sliding = causal & (distance < config["sliding_window"])
+        updated = []
+        for i, layer_type in enumerate(layer_types):
+            prefix = f"model.layers.{i}."
+
+            def weight(name):
+                return weights[prefix + name + ".weight"]
+
+            def linear(value, name):
+                return bnb_int8_linear(value, weight(name), weights[prefix + name + ".SCB"], threshold)
+
+            def norm(value, name):
+                return rms_norm(value, weight(name), config["rms_norm_eps"], precise=precise)
+
+            residual = x
+            x = norm(x, "input_layernorm")
+            q = linear(x, "self_attn.q_proj")
+            k = linear(x, "self_attn.k_proj")
+            v = linear(x, "self_attn.v_proj")
+            q = rotate(q.reshape(*x.shape[:2], kv_heads * groups, head_dim), cos, sin)
+            q = q.reshape(*x.shape[:2], kv_heads, groups, head_dim)
+            k = rotate(k.reshape(*x.shape[:2], kv_heads, head_dim), cos, sin)
+            v = v.reshape(k.shape)
+            if cache is None:
+                padding = ((0, 0), (0, cache_length - input_length), (0, 0), (0, 0))
+                updated.append((jnp.pad(k, padding), jnp.pad(v, padding)))
+            else:
+                old_k, old_v = cache[i]
+                k = lax.dynamic_update_slice_in_dim(old_k, k, positions[0], axis=1)
+                v = lax.dynamic_update_slice_in_dim(old_v, v, positions[0], axis=1)
+                updated.append((k, v))
+            scores = jnp.einsum("bthgd,bshd->bhgts", q, k) * attention_scale
+            scores = softcap(scores, attention_cap)
+            mask = sliding if layer_type == "sliding_attention" else causal
+            scores = jnp.where(mask, scores, -jnp.inf)
+            probs = jax.nn.softmax(scores.astype(jnp.float32), axis=-1).astype(x.dtype)
+            attended = jnp.einsum("bhgts,bshd->bthgd", probs, v)
+            x = linear(attended.reshape(*x.shape[:2], -1), "self_attn.o_proj")
+            x = residual + norm(x, "post_attention_layernorm")
+            residual = x
+            x = norm(x, "pre_feedforward_layernorm")
+            gate = linear(x, "mlp.gate_proj")
+            gate = jax.nn.gelu(gate.astype(jnp.float32), approximate=True).astype(x.dtype)
+            x = linear(gate * linear(x, "mlp.up_proj"), "mlp.down_proj")
+            x = residual + norm(x, "post_feedforward_layernorm")
+        return gemma_logits(weights, x, config), tuple(updated)
+
+    def generate(weights, prompt):
+        prompt_length = prompt.shape[1]
+        cache_length = prompt_length + output_tokens - 1
+        with jax.named_scope("gemma_prefill"):
+            logits, cache = forward(weights, prompt, jnp.arange(prompt_length), None, cache_length)
+            first = jnp.argmax(logits, axis=-1).astype(jnp.int32)
+            tokens = jnp.zeros((prompt.shape[0], output_tokens), dtype=jnp.int32)
+            tokens = tokens.at[:, 0].set(first)
+
+        def body(i, carry):
+            tokens, previous, cache = carry
+            with jax.named_scope("gemma_decode"):
+                pos = (prompt_length + i).reshape(1)
+                logits, cache = forward(weights, previous[:, None], pos, cache, cache_length)
+                token = jnp.argmax(logits, axis=-1).astype(jnp.int32)
+                tokens = tokens.at[:, i + 1].set(token)
+            return tokens, token, cache
+
+        tokens, _, _ = lax.fori_loop(0, output_tokens - 1, body, (tokens, first, cache))
+        return tokens
+
+    return generate
+
+
+class InferenceWorkload:
+    replicated_args = (1,)
+
+    def __init__(self, checkpoint, workload):
+        self.checkpoint = checkpoint
+        config = json.loads((checkpoint / "config.json").read_text())
+        if (config["model_type"] != "gemma2" or config["num_hidden_layers"] != 46
+                or not config["quantization_config"]["load_in_8bit"]
+                or not config.get("tie_word_embeddings", True) or config.get("attention_bias")):
+            raise ValueError("Expected the frozen Gemma 2 27B INT8 checkpoint")
+        self.schema = parameter_schema(config)
+        self.prompt = inference_prompt(workload)
+        self.vocab_size = config["vocab_size"]
+        if (int(self.prompt[0, 0]) != config["bos_token_id"] or self.prompt.min() < 0
+                or self.prompt.max() >= self.vocab_size
+                or self.prompt.shape[1] + OUTPUT_TOKENS > config["max_position_embeddings"]):
+            raise ValueError("The fixed inference prompt is incompatible with the checkpoint")
+        self.step = make_generate(config, OUTPUT_TOKENS)
+
+    def abstract_inputs(self):
+        import jax
+        import jax.numpy as jnp
+
+        dtype = {"BF16": jnp.bfloat16, "I8": jnp.int8, "F32": jnp.float32}
+        weights = {name: jax.ShapeDtypeStruct(shape, dtype[kind])
+                   for name, (kind, shape) in self.schema.items()}
+        return weights, jax.ShapeDtypeStruct(self.prompt.shape, self.prompt.dtype)
+
+    def save_batch(self, path):
+        np.savez(path, tokens=self.prompt)
+
+    def inputs(self, executable):
+        import jax
+
+        (weight_layout, prompt_layout), _ = executable.input_shardings
+        weights = load_weights(self.checkpoint, self.schema, weight_layout)
+        return weights, jax.device_put(self.prompt, prompt_layout)
+
+
+def workload_for(checkpoint, workload):
+    if workload == "sft":
+        return Workload(checkpoint)
+    return InferenceWorkload(checkpoint, workload)

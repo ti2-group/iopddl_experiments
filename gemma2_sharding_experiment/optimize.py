@@ -6,7 +6,8 @@ import os
 from pathlib import Path
 import socket
 
-from experiment import ARMS, CHECKPOINTS, MESHES, SEEDS, SOLVERS, configure_runtime, optimizer_for, save, trial_dir
+from experiment import (ARMS, MESHES, SEEDS, SOLVERS, WORKLOADS, checkpoints, configure_runtime,
+                        optimizer_for, save, trial_dir, workload_dir)
 
 
 def checkpoint_hash(path):
@@ -15,19 +16,21 @@ def checkpoint_hash(path):
 
 def prepare(args):
     configure_runtime(args.mesh)
-    from gemma import Workload
-    import numpy as np
+    from gemma import workload_for
 
-    work = Workload(args.checkpoint)
-    for arm in ARMS:
-        optimizer = optimizer_for(args.mesh, arm)
-        base = args.run / args.mesh / arm
-        base.mkdir(parents=True)
-        problem = optimizer.export(work.step, *work.abstract_inputs(), replicated_args=(2,))
-        problem.save(base / "problem")
-        np.savez(base / "batch.npz", tokens=work.batch[0], targets=work.batch[1], mask=work.batch[2])
-        save(base / "inputs.json", {"checkpoint_config": checkpoint_hash(args.checkpoint),
-                                    "crosscut_count": len(problem.crosscuts)})
+    for workload in WORKLOADS[args.mesh]:
+        work = workload_for(args.checkpoint, workload)
+        for arm in ARMS:
+            optimizer = optimizer_for(args.mesh, arm)
+            base = workload_dir(args.run, args.mesh, workload) / arm
+            base.mkdir(parents=True)
+            print(f"Exporting {args.mesh}-GPU {workload} {arm}", flush=True)
+            problem = optimizer.export(work.step, *work.abstract_inputs(),
+                                       replicated_args=work.replicated_args)
+            problem.save(base / "problem")
+            work.save_batch(base / "batch.npz")
+            save(base / "inputs.json", {"checkpoint_config": checkpoint_hash(args.checkpoint),
+                                        "crosscut_count": len(problem.crosscuts)})
 
 
 def solve(args):
@@ -35,11 +38,11 @@ def solve(args):
     os.environ.update(JAX_PLATFORMS="cpu", OMP_NUM_THREADS="8", OPENBLAS_NUM_THREADS="1")
     from jax_iopddl import ShardingProblem
 
-    base = args.run / args.mesh / args.arm
+    base = workload_dir(args.run, args.mesh, args.workload) / args.arm
     problem = ShardingProblem.load(base / "problem")
-    out = trial_dir(args.run, args.mesh, args.arm, args.solver, args.seed)
+    out = trial_dir(args.run, args.mesh, args.arm, args.solver, args.seed, args.workload)
     out.mkdir(parents=True)
-    cutoffs = CHECKPOINTS[args.solver]
+    cutoffs = checkpoints(args.workload, args.solver)
     result = problem.solve(
         solver=args.solver,
         seed=args.seed, timeout=cutoffs[-1], workers=8, checkpoints=cutoffs,
@@ -82,10 +85,13 @@ def main():
         if name == "prepare":
             sub.add_argument("--checkpoint", type=Path, required=True)
         else:
+            sub.add_argument("--workload", choices=WORKLOADS["2"], default="sft")
             sub.add_argument("--arm", choices=ARMS, required=True)
             sub.add_argument("--solver", choices=SOLVERS, required=True)
             sub.add_argument("--seed", type=int, choices=SEEDS, required=True)
     args = parser.parse_args()
+    if args.command == "solve" and args.workload not in WORKLOADS[args.mesh]:
+        parser.error(f"{args.workload} is unavailable on mesh {args.mesh}")
     args.run = args.run.resolve()
     {"prepare": prepare, "solve": solve}[args.command](args)
 
