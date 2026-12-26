@@ -10,9 +10,9 @@ uses exact repair or an augmented-Lagrangian post-processing pass.
 The matrix contains all 25 contest instances and the ten paper seeds, for 500
 runs in total. New runs start with a 12 CPU-second Toulbar2 slice on all
 instances and use the total budgets in `instances.tsv`. The archived paper
-results used an initial slice of 30 seconds for W. See the [paired W rerun](../draco/w_timeout/README.md) for the comparison. Runs use standard shared-node Slurm
-allocations with the contest limits of 8 CPUs and 32 GiB RAM. Up to 48 runs are
-executed concurrently; the array throttle may be lowered if required by the
+results used an initial slice of 30 seconds for W. Runs use standard shared-node
+Slurm allocations with the contest limits of 8 CPUs and 32 GiB RAM. Up to 48 runs
+are executed concurrently; the array throttle may be lowered if required by the
 cluster configuration.
 
 ## Run on Slurm

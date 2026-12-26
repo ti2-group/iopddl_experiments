@@ -16,6 +16,3 @@ draco/xla/bin/
 draco/xla/logs/
 draco/xla/output/
 draco/xla/*-[0-9]*.log
-draco/w_timeout/build/
-draco/w_timeout/asplos-2025-iopddl-W.json
-draco/w_timeout/output/

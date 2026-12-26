@@ -59,8 +59,7 @@ chmod +x bin/iopddl
 ## Notes on Solver Behavior
 
 The current solver starts with a 12 CPU-second inner slice by default and
-extends eligible Toulbar searches in place. The ten-seed W comparison is in
-[`draco/w_timeout`](../draco/w_timeout/README.md).
+extends eligible Toulbar searches in place.
 
 We also fixed a usage constraint bug in our optimal algorithm, so you can expect lower-cost solutions on `asplos-2025-iopddl-V.json`.
 
