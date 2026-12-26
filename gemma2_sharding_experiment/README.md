@@ -1,0 +1,178 @@
+# Gemma 2 27B sharding experiment
+
+Compare the default node-penalty IOPDDL solver with XLA's native CP-SAT
+on frozen INT8 Gemma 2 27B. Both workloads use the same local bitsandbytes
+checkpoint and the saved calibration for each mesh.
+
+| Mesh | Placement | SFT | Inference prompt lengths | Solver cap per GPU | Replay cap per GPU |
+|---|---|---|---|---:|---:|
+| 1 | One RTX A6000, rubrecht | — | 512 and 8,160, baseline | — | 51,527,024,640 bytes |
+| 2 | Two RTX A6000s, rubrecht | Yes | 512 and 8,160 | 43 GiB | 51,527,024,640 bytes |
+| 1 × 4 | Four V100-SXM2-16GB GPUs, Ara node292 | Yes | 512 | 14 GiB | 14 GiB |
+| 2 × 4 | Eight V100-SXM2-16GB GPUs, Ara node290 | Yes | 512 and 8,160 | 14 GiB | 14 GiB |
+
+SFT is one BF16, rank-16 LoRA AdamW update using two microbatches of two
+128-token sequences. Inference times one dense prefill followed by greedy
+generation of 32 tokens from a KV cache. The long prompt extends the archived
+512-token prompt by repeating its 511 non-BOS tokens.
+
+Each optimized case has untied and exact-crosscut arms and ten seeds per
+solver. IOPDDL uses eight forks and a 300-second limit throughout. CP-SAT
+uses eight workers and gets **300 seconds for inference** and **3,600 seconds
+for SFT**. The SFT CP-SAT checkpoints are 300, 1,800, and 3,600 seconds from
+the same search. Each cutoff retains the earliest publication of the
+lowest exact feasible graph objective. CP-SAT's solver return is saved and
+replayed separately. Exact crosscuts are regenerated from each wheel export
+and its corresponding HLO.
+
+## Set up the environment
+
+Use Linux x86_64 and CPython 3.12. The locked `gemma2` dependency group
+pins the five CUDA 12 wheels from
+[jax-iopddl v0.1.0-rc.8](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.8)
+and the runtime dependencies. The CP-SAT runner ships inside `jaxlib`.
+
+From the repository root, sync the benchmark environment. uv verifies the
+release wheel hashes during installation.
+
+```bash
+module load intel/python/2025.0.0 nvidia/cuda/12.4.0
+UV_PROJECT_ENVIRONMENT=/path/to/venv uv sync --locked --only-group gemma2 --python 3.12
+```
+
+The Python driver uses `Optimizer.export` to capture the priced graph and the
+solver input, `ShardingProblem.solve` for the CPU search, and
+`Optimizer.replay` for each verified GPU assignment. CP-SAT's search clock
+starts just before the native SAT interface, after construction of the
+XLA model.
+
+The model input is a local checkpoint with `config.json` and the safetensors
+weights and index. Use the same frozen checkpoint on both machines. The
+`cost-model-*.json` files bundle the original price tables with the saved XLA
+CUDA target, allocator limit, mesh, axis names, and device order. The target
+fields and price tables are JSON objects and arrays. Their prices are specific
+to the three listed placements.
+
+## Schedule the solves and GPU measurements
+
+On the submission host, load the site modules before submitting if the
+environment needs them. Use paths that the workers can read.
+
+```bash
+cd gemma2_sharding_experiment
+/path/to/venv/bin/python schedule.py submit \
+  --run /shared/gemma-run --checkpoint /shared/gemma-2-27b-bnb-int8 \
+  --gpu-4-node node292 --gpu-8-node node290
+```
+
+Slurm places exports and all **320 solves** on available nodes in
+`b_standard` with 112 GiB per CPU task by default. Override these with
+`--cpu-partition` and `--cpu-memory` (for example, `--cpu-memory 120G`).
+Add `--account` to override your default Slurm account.
+
+The submission uses **89 Slurm tasks**. The three export tasks prepare one
+mesh each. The 60 one-hour CP-SAT trials each get their own task in
+mesh-specific arrays. Sixteen short-solve tasks group all five-minute
+trials for one exported graph, with ten seeds for SFT IOPDDL and twenty
+trials across both solvers for each inference graph. Each seed starts a
+fresh process. The four- and eight-GPU replay arrays group up to 20 cases
+per task in exclusive allocations on the selected GPU nodes. Each waits
+for the short-solves array and that mesh's long-solves array.
+
+If SFT is already complete, use a fresh run directory and select the two
+inference workloads. To replay only the four-GPU inference cases on Ara,
+also select mesh 4:
+
+```bash
+/path/to/venv/bin/python schedule.py submit \
+  --run /shared/gemma-inference-run --checkpoint /shared/gemma-2-27b-bnb-int8 \
+  --workload inference-short --workload inference-long \
+  --replay-mesh 4 --gpu-4-node node292
+```
+
+This exports and solves all five inference mesh/prompt combinations
+(200 trials) and replays the 40 short-prompt cases on four GPUs. It uses
+15 Slurm tasks: three exports, ten packed solve tasks, and two packed
+replay tasks. The replays wait for successful exports and for the packed
+solve array to finish. A GPU node argument is required for each selected
+replay mesh with cases. Omitting both selectors runs the full matrix.
+
+Existing jobs also count toward the site's 100-task limit. If an array
+would exceed the limit, submission pauses at that array. Repeat the same
+command with the same workload and replay selections when slots free up
+to continue from the saved job IDs.
+
+The scheduler saves job IDs and logs in `gemma-run/slurm/`. The batch file
+only launches the selected task. The Python driver applies the recorded
+CUDA compiler flags, V100 NCCL settings, and replay allocator settings
+before initializing JAX. CPU solves set CPU threading and have no CUDA
+runtime setup.
+
+## Replay two GPUs on a separate host
+
+Once the CPU solves finish, run the following from the two-GPU host. The
+SSH alias in `--from-run` identifies the machine where the solves wrote their
+results.
+
+```bash
+/path/to/venv/bin/python measure.py --mesh 2 \
+  --from-run ara:/shared/gemma-run --run /local/gemma-run \
+  --checkpoint /local/gemma-2-27b-bnb-int8
+```
+
+`--from-run` uses rsync to copy the saved assignments, solve summaries,
+and batch and checkpoint-verification files for this mesh. The native
+request, solver graph, and incumbent journals stay in the shared run.
+The local driver checks the GPUs before timing and replays cases sequentially.
+Add `--workload sft`, `--workload inference-short`, or
+`--workload inference-long` to select one workload. Add
+`--arm untied --solver iopddl --seed 1` as well for one case. Omit
+`--from-run` to reuse a local copy or replay a shared path directly.
+
+## One-GPU inference baseline
+
+On rubrecht, use one RTX A6000 and the same checkpoint to measure both prompts:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 /path/to/venv/bin/python measure.py --mesh 1 \
+  --run /local/gemma-run --checkpoint /local/gemma-2-27b-bnb-int8
+```
+
+This compiles and measures both workloads on one device without a solve.
+It writes to `1/inference-short/baseline/` and
+`1/inference-long/baseline/`. Add `--workload inference-short` or
+`--workload inference-long` to run a single prompt.
+
+Replay verifies the regenerated graph and saved assignment, including hard
+pairs and live-node memory. A compiled guard or allocator failure permits
+one latency-hiding retry. SFT uses two warmups and five synchronized steps
+from identical state and checks the loss, gradient norm, and all 322 adapter
+B matrices. Inference uses three warmups and five synchronized requests and
+checks the generated token IDs for range and consistency across repeats.
+Its timing includes both prefill and generation.
+
+## CSV
+
+Run the analyzer on the shared run or on a copy with the local measurements.
+To add the local one- and two-GPU measurements to the shared run, copy back just the replay
+outputs from the local host:
+
+```bash
+rsync -a --prune-empty-dirs --include='*/' --include='replay.json' \
+  --include='replay-*/***' --exclude='*' \
+  /local/gemma-run/2/ ara:/shared/gemma-run/2/
+rsync -a /local/gemma-run/1/ ara:/shared/gemma-run/1/
+```
+
+The analyzer emits explicit rows for pending trials, missing plans, memory failures, and completed replays.
+
+```bash
+python analyze.py /path/to/run --output /path/to/results.csv
+```
+
+The output includes workload, prompt and generated-token counts, seeds,
+mesh, solver and arm, checkpoint and return rows, exact objective, memory,
+and all GPU timing samples. SFT rows include the loss and gradient norm.
+Inference rows include generated tokens per second for the full request.
+The one-GPU baseline has no solver objective. Solver and GPU timings use
+separate clocks.
