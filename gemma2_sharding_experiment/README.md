@@ -18,12 +18,19 @@ generation of 32 tokens from a KV cache. The long prompt extends the archived
 
 Each optimized case has untied and exact-crosscut arms and ten seeds per
 solver. IOPDDL uses eight forks and a 300-second limit throughout. CP-SAT
-uses eight workers and gets **300 seconds for inference** and **3,600 seconds
-for SFT**. The SFT CP-SAT checkpoints are 300, 1,800, and 3,600 seconds from
-the same search. Each cutoff retains the earliest publication of the
-lowest exact feasible graph objective. CP-SAT's solver return is saved and
-replayed separately. Exact crosscuts are regenerated from each wheel export
-and its corresponding HLO.
+uses eight workers and one search per seed, with the following checkpoints:
+
+| Workload and mesh | CP-SAT checkpoints (seconds) |
+|---|---|
+| Inference, 2 or 4 GPUs | 300 |
+| Inference, 8 GPUs, both prompt lengths | 60, 120, 300, 900, 1,800 |
+| SFT, 2 GPUs | 300, 900, 1,800, 3,600 |
+| SFT, 4 or 8 GPUs | 300, 1,800, 3,600 |
+
+The final cutoff is the search budget. Each cutoff retains the earliest
+publication of the lowest exact feasible graph objective. CP-SAT's solver
+return is saved and replayed separately. Exact crosscuts are regenerated
+from each wheel export and its corresponding HLO.
 
 ## Set up the environment
 
@@ -70,14 +77,14 @@ Slurm places exports and all **320 solves** on available nodes in
 `--cpu-partition` and `--cpu-memory` (for example, `--cpu-memory 120G`).
 Add `--account` to override your default Slurm account.
 
-The submission uses **89 Slurm tasks**. The three export tasks prepare one
+The full submission uses **99 Slurm tasks**. The three export tasks prepare one
 mesh each. The 60 one-hour CP-SAT trials each get their own task in
-mesh-specific arrays. Sixteen short-solve tasks group all five-minute
-trials for one exported graph, with ten seeds for SFT IOPDDL and twenty
-trials across both solvers for each inference graph. Each seed starts a
-fresh process. The four- and eight-GPU replay arrays group up to 20 cases
-per task in exclusive allocations on the selected GPU nodes. Each waits
-for the short-solves array and that mesh's long-solves array.
+mesh-specific arrays. Ten extended-solve tasks pack four 30-minute
+eight-GPU inference CP-SAT trials per task. Sixteen short-solve tasks group
+the five-minute trials for each exported graph. Each trial starts a fresh
+process. The four- and eight-GPU replay arrays group up to 20 cases per task
+in exclusive allocations on the selected GPU nodes. Each waits for the
+short-solves array and any longer solve arrays for its mesh.
 
 If SFT is already complete, use a fresh run directory and select the two
 inference workloads. To replay only the four-GPU inference cases on Ara,
@@ -92,15 +99,35 @@ also select mesh 4:
 
 This exports and solves all five inference mesh/prompt combinations
 (200 trials) and replays the 40 short-prompt cases on four GPUs. It uses
-15 Slurm tasks: three exports, ten packed solve tasks, and two packed
-replay tasks. The replays wait for successful exports and for the packed
-solve array to finish. A GPU node argument is required for each selected
-replay mesh with cases. Omitting both selectors runs the full matrix.
+25 Slurm tasks: three exports, ten short-solve tasks, ten extended-solve
+tasks, and two replay tasks. The four-GPU replays wait for successful
+exports and the short-solve array.
+
+To collect the new checkpoints after an earlier run, use separate fresh
+run directories and limit the submission to the affected meshes and CP-SAT:
+
+```bash
+/path/to/venv/bin/python schedule.py submit \
+  --run /shared/gemma-inference-8gpu-extended --checkpoint /shared/gemma-2-27b-bnb-int8 \
+  --workload inference-short --workload inference-long --mesh 8 --solver cp_sat \
+  --replay-mesh 8 --gpu-8-node node290
+
+/path/to/venv/bin/python schedule.py submit \
+  --run /shared/gemma-sft-2gpu-extended --checkpoint /shared/gemma-2-27b-bnb-int8 \
+  --workload sft --mesh 2 --solver cp_sat
+```
+
+The eight-GPU command queues 40 solves and their replays on Ara. The
+two-GPU command queues 20 solves. Replay those separately on rubrecht
+with `--workload sft --solver cp_sat`. A GPU node argument is required for
+each selected Ara replay mesh with cases. Omitting the selectors runs
+the full matrix.
 
 Existing jobs also count toward the site's 100-task limit. If an array
 would exceed the limit, submission pauses at that array. Repeat the same
-command with the same workload and replay selections when slots free up
-to continue from the saved job IDs.
+command with the same selections when slots free up to continue from the
+saved job IDs. Use a fresh run directory and checkout for the new
+checkpoint schedule so submitted jobs retain their original task mapping.
 
 The scheduler saves job IDs and logs in `gemma-run/slurm/`. The batch file
 only launches the selected task. The Python driver applies the recorded

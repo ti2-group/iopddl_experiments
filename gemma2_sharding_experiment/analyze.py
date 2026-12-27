@@ -23,7 +23,9 @@ def rows(run):
     for mesh, workload, arm, solver, seed in case_iter():
         trial = trial_dir(run, mesh, arm, solver, seed, workload)
         solve = read(trial / "solve.json") if (trial / "solve.json").is_file() else {}
-        labels = [str(cutoff) for cutoff in checkpoints(workload, solver)]
+        # Older solves did not record their budget. Keep their original cutoffs.
+        cutoffs = solve.get("cutoffs_s") or checkpoints(workload, solver, mesh=None if solve else mesh)
+        labels = [str(cutoff) for cutoff in cutoffs]
         if solver == "cp_sat":
             labels.append("returned")
         for label in labels:

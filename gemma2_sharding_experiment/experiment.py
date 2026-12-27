@@ -40,8 +40,14 @@ class Case(NamedTuple):
     seed: int
 
 
-def checkpoints(workload, solver):
-    return (300, 1800, 3600) if workload == "sft" and solver == "cp_sat" else (300,)
+def checkpoints(workload, solver, *, mesh=None):
+    if solver != "cp_sat":
+        return (300,)
+    if workload == "sft":
+        return (300, 900, 1800, 3600) if mesh == "2" else (300, 1800, 3600)
+    if mesh == "8":
+        return (60, 120, 300, 900, 1800)
+    return (300,)
 
 
 def case_iter():

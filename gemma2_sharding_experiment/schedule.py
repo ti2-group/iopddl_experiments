@@ -9,34 +9,42 @@ from pathlib import Path
 import subprocess
 import sys
 
-from experiment import HERE, MESHES, WORKLOADS, case_iter, checkpoints, read, save
+from experiment import HERE, MESHES, SOLVERS, WORKLOADS, case_iter, checkpoints, read, save
 
 
 REPLAY_BATCH_SIZE = 20
+EXTENDED_SOLVE_BATCH_SIZE = 4
 MAX_QUEUED_TASKS = 100
 ALL_WORKLOADS = WORKLOADS["2"]
 REPLAY_MESHES = ("4", "8")
 
 
-def prepare_meshes(workloads):
-    return tuple(mesh for mesh in MESHES if any(work in workloads for work in WORKLOADS[mesh]))
+def prepare_meshes(workloads, meshes):
+    return tuple(mesh for mesh in meshes if any(work in workloads for work in WORKLOADS[mesh]))
 
 
-def task_batches(stage, mesh=None, workloads=ALL_WORKLOADS):
+def task_batches(stage, mesh=None, *, workloads=ALL_WORKLOADS, meshes=MESHES, solvers=SOLVERS):
     """Return one group of cases per Slurm array task."""
-    cases = (case for case in case_iter() if case.workload in workloads)
+    cases = (case for case in case_iter() if case.workload in workloads and case.mesh in meshes
+             and case.solver in solvers and (mesh is None or case.mesh == mesh))
     if stage == "measure":
-        return list(batched((case for case in cases if case.mesh == mesh), REPLAY_BATCH_SIZE))
+        return list(batched(cases, REPLAY_BATCH_SIZE))
+    cases_with_budget = ((case, checkpoints(case.workload, case.solver, mesh=case.mesh)[-1]) for case in cases)
     if stage == "solve-long":
-        return [(case,) for case in cases if case.mesh == mesh
-                and checkpoints(case.workload, case.solver)[-1] == 3600]
-    short = (case for case in cases if checkpoints(case.workload, case.solver)[-1] == 300)
-    # Keep the short solves for one exported graph together. Each seed
-    # still runs in a fresh process, including both solvers for inference.
+        return [(case,) for case, budget in cases_with_budget if budget == 3600]
+    if stage == "solve-extended":
+        return list(batched((case for case, budget in cases_with_budget if budget == 1800),
+                            EXTENDED_SOLVE_BATCH_SIZE))
+    short = (case for case, budget in cases_with_budget if budget == 300)
+    # Keep the short solves for one exported graph together. Each trial
+    # still runs in a fresh process.
     return [tuple(seeds) for _, seeds in groupby(short, key=lambda case: (case.mesh, case.workload, case.arm))]
 
 
-def submit(args, workloads, replay_nodes):
+def submit(args, selection, replay_nodes):
+    workloads = selection["workloads"]
+    meshes = selection["meshes"]
+    solvers = selection["solvers"]
     run, checkpoint = args.run.resolve(), args.checkpoint.resolve()
     if not (checkpoint / "config.json").is_file():
         raise FileNotFoundError(checkpoint / "config.json")
@@ -47,13 +55,12 @@ def submit(args, workloads, replay_nodes):
         "account", "gpu_4_node", "gpu_8_node", "cpu_partition",
         "gpu_partition", "cpu_memory", "solve_parallelism",
     )}
-    settings.update(checkpoint=str(checkpoint), python=sys.executable, layout="packed-training-inference",
-                    workloads=list(workloads), replay_meshes=list(replay_nodes))
+    settings.update(checkpoint=str(checkpoint), python=sys.executable, layout="packed-checkpoints-v2",
+                    workloads=list(workloads), meshes=list(meshes), solvers=list(solvers),
+                    replay_meshes=list(replay_nodes))
     if record.is_file():
         previous = read(record)
         previous.setdefault("cpu_memory", "256G")  # Memory in earlier submission records.
-        previous.setdefault("workloads", list(ALL_WORKLOADS))
-        previous.setdefault("replay_meshes", list(REPLAY_MESHES))
         if previous != settings:
             raise ValueError(f"{run} already has a different Slurm submission")
     save(record, settings)
@@ -84,29 +91,41 @@ def submit(args, workloads, replay_nodes):
                 command.append(mesh)
             for workload in workloads:
                 command.extend(("--workload", workload))
+            for selected_mesh in meshes:
+                command.extend(("--mesh", selected_mesh))
+            for solver in solvers:
+                command.extend(("--solver", solver))
             job_id = subprocess.check_output(command, text=True).strip().split(";", 1)[0]
             record.write_text(job_id + "\n")
         job_id = record.read_text().strip()
         print(f"{name} {job_id}")
         return job_id
 
-    meshes = prepare_meshes(workloads)
-    long_counts = {mesh: len(task_batches("solve-long", mesh, workloads)) for mesh in meshes}
-    short_count = len(task_batches("solve-short", workloads=workloads))
-    replay_counts = {mesh: len(task_batches("measure", mesh, workloads)) for mesh in replay_nodes}
+    long_counts = {mesh: len(task_batches("solve-long", mesh, **selection)) for mesh in meshes}
+    extended_counts = {mesh: len(task_batches("solve-extended", mesh, **selection)) for mesh in meshes}
+    short_count = len(task_batches("solve-short", **selection))
+    replay_counts = {mesh: len(task_batches("measure", mesh, **selection)) for mesh in replay_nodes}
     long_total = sum(long_counts.values())
-    total = len(meshes) + long_total + short_count + sum(replay_counts.values())
+    extended_total = sum(extended_counts.values())
+    total = len(meshes) + long_total + extended_total + short_count + sum(replay_counts.values())
     print(f"Planned Slurm tasks: {total} ({long_total} individual long solves, "
-          f"{short_count} packed short-solve jobs)")
+          f"{extended_total} packed extended-solve jobs, {short_count} packed short-solve jobs)")
     prepare = queue("prepare", "prepare", [*cpu, "--time=00:45:00"], len(meshes), 1)
     solve_flags = [*cpu, "--kill-on-invalid-dep=yes", f"--dependency=afterok:{prepare}"]
-    short = queue("solve-short", "solve-short", [*solve_flags, "--time=02:30:00"],
-                  short_count, args.solve_parallelism)
+    short = None
+    if short_count:
+        short = queue("solve-short", "solve-short", [*solve_flags, "--time=02:30:00"],
+                      short_count, args.solve_parallelism)
     for mesh in meshes:
-        solves = [short]
+        solves = []
         if long_counts[mesh]:
-            solves.insert(0, queue(f"solve-long{mesh}", "solve-long", [*solve_flags, "--time=01:35:00"],
-                                   long_counts[mesh], args.solve_parallelism, mesh))
+            solves.append(queue(f"solve-long{mesh}", "solve-long", [*solve_flags, "--time=01:35:00"],
+                                long_counts[mesh], args.solve_parallelism, mesh))
+        if extended_counts[mesh]:
+            solves.append(queue(f"solve-extended{mesh}", "solve-extended", [*solve_flags, "--time=02:30:00"],
+                                extended_counts[mesh], args.solve_parallelism, mesh))
+        if short:
+            solves.append(short)
         if mesh in replay_counts:
             queue(f"replay{mesh}", "measure", [
                 *gpu, "--nodelist", replay_nodes[mesh], f"--gres=gpu:v100:{mesh}",
@@ -114,21 +133,21 @@ def submit(args, workloads, replay_nodes):
             ], replay_counts[mesh], 1, mesh)
 
 
-def run_task(stage, run, checkpoint, mesh, workloads):
+def run_task(stage, run, checkpoint, mesh, selection):
     index = int(os.environ["SLURM_ARRAY_TASK_ID"])
     common = ["--run", run]
     if stage == "prepare":
-        device_count = prepare_meshes(workloads)[index]
+        device_count = selection["meshes"][index]
         command = [
             sys.executable, str(HERE / "optimize.py"), "prepare",
             *common, "--mesh", device_count, "--checkpoint", checkpoint,
         ]
         for workload in WORKLOADS[device_count]:
-            if workload in workloads:
+            if workload in selection["workloads"]:
                 command.extend(("--workload", workload))
         os.execv(sys.executable, command)
     failed = False
-    for case in task_batches(stage, mesh, workloads)[index]:
+    for case in task_batches(stage, mesh, **selection)[index]:
         trial = [*common, "--mesh", case.mesh, "--workload", case.workload,
                  "--arm", case.arm, "--solver", case.solver, "--seed", str(case.seed)]
         if stage == "measure":
@@ -151,8 +170,6 @@ def main():
     start.add_argument("--account", help="Override the Slurm account default")
     start.add_argument("--gpu-4-node")
     start.add_argument("--gpu-8-node")
-    start.add_argument("--workload", choices=ALL_WORKLOADS, action="append",
-                       help="Workload to export, solve and replay. Repeat to select several (default: all)")
     start.add_argument("--replay-mesh", choices=REPLAY_MESHES, action="append",
                        help="GPU mesh to replay on Ara. Repeat to select both (default: both when applicable)")
     start.add_argument("--cpu-partition", default="b_standard")
@@ -160,14 +177,28 @@ def main():
                        help="Memory per CPU export or solve (default: %(default)s)")
     start.add_argument("--gpu-partition", default="s_mgx1")
     start.add_argument("--solve-parallelism", type=int, default=2)
-    for stage in ("prepare", "solve-long", "solve-short", "measure"):
+    for stage in ("prepare", "solve-long", "solve-extended", "solve-short", "measure"):
         task = commands.add_parser(stage)
         task.add_argument("run")
         task.add_argument("checkpoint")
         task.add_argument("mesh", nargs="?")
-        task.add_argument("--workload", choices=ALL_WORKLOADS, action="append")
+    for command in commands.choices.values():
+        command.add_argument("--workload", choices=ALL_WORKLOADS, action="append",
+                             help="Select workloads. Repeat to select several (default: all)")
+        command.add_argument("--mesh", choices=MESHES, action="append", dest="meshes",
+                             help="Select meshes. Repeat to select several (default: all)")
+        command.add_argument("--solver", choices=SOLVERS, action="append",
+                             help="Select solvers. Repeat to select both (default: both)")
     args = parser.parse_args()
     workloads = tuple(work for work in ALL_WORKLOADS if work in (args.workload or ALL_WORKLOADS))
+    requested_meshes = tuple(mesh for mesh in MESHES if mesh in (args.meshes or MESHES))
+    meshes = prepare_meshes(workloads, requested_meshes)
+    if not meshes:
+        parser.error("no selected workloads run on the selected meshes")
+    selection = {
+        "workloads": workloads, "meshes": meshes,
+        "solvers": tuple(solver for solver in SOLVERS if solver in (args.solver or SOLVERS)),
+    }
     if args.command == "submit":
         if args.solve_parallelism < 1:
             parser.error("--solve-parallelism must be positive")
@@ -175,7 +206,7 @@ def main():
         for mesh in REPLAY_MESHES:
             if args.replay_mesh and mesh not in args.replay_mesh:
                 continue
-            if not task_batches("measure", mesh, workloads):
+            if not task_batches("measure", mesh, **selection):
                 if args.replay_mesh:
                     start.error(f"no selected workloads can replay on mesh {mesh}")
                 continue
@@ -183,9 +214,9 @@ def main():
             if not node:
                 start.error(f"--gpu-{mesh}-node is required for mesh {mesh} replays")
             replay_nodes[mesh] = node
-        submit(args, workloads, replay_nodes)
+        submit(args, selection, replay_nodes)
     else:
-        run_task(args.command, args.run, args.checkpoint, args.mesh, workloads)
+        run_task(args.command, args.run, args.checkpoint, args.mesh, selection)
 
 
 if __name__ == "__main__":

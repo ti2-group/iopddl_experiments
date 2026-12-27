@@ -43,7 +43,7 @@ def solve(args):
     problem = ShardingProblem.load(base / "problem")
     out = trial_dir(args.run, args.mesh, args.arm, args.solver, args.seed, args.workload)
     out.mkdir(parents=True)
-    cutoffs = checkpoints(args.workload, args.solver)
+    cutoffs = checkpoints(args.workload, args.solver, mesh=args.mesh)
     result = problem.solve(
         solver=args.solver,
         seed=args.seed, timeout=cutoffs[-1], workers=8, checkpoints=cutoffs,
@@ -67,6 +67,7 @@ def solve(args):
         }
     save(out / "solve.json", {
         "status": result.status, "exit_code": result.exit_code,
+        "cutoffs_s": cutoffs,
         "elapsed_seconds": result.elapsed, "first_feasible_s": result.first_feasible,
         "proven_optimal": result.proven_optimal, "rejected_vectors": result.rejected_vectors,
         "host": socket.gethostname(), "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
