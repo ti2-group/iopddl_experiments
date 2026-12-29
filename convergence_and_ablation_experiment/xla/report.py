@@ -56,7 +56,7 @@ def audit(arm, task):
     return row
 
 
-def summary(group, clock, multiple, ref):
+def summary(group, clock, multiple, ref, bound):
     field = f"{clock}_{multiple}x_cost"
     costs = [r[field] for r in group if r[field] is not None]
     valid_runs = [r for r in group if r["status"] in
@@ -69,7 +69,8 @@ def summary(group, clock, multiple, ref):
     return dict(instance=ref["instance"], arm=group[0]["arm"], clock=clock,
                 multiple=multiple, deadline_s=int(ref["budget_s"]) * multiple,
                 clean_trials=len(valid_runs), feasible=len(costs),
-                node_median=ref_cost, archived_gurobi_1x=ref["gurobi_cost"],
+                node_median=ref_cost, lower_bound=int(bound["lower_bound"]),
+                lower_bound_solver=bound["solver"],
                 best=min(costs, default=None), median=med,
                 median_over_node=float(med / ref_cost) if med is not None else None,
                 within_one_percent=sum(100*c <= 101*ref_cost for c in costs),
@@ -85,13 +86,15 @@ def main():
     write("trials.csv", rows)
     with (ROOT.parent / "data/xla_reference.csv").open() as f:
         refs = {r["instance"]: r for r in csv.DictReader(f)}
+    with (ROOT.parents[1] / "lower_bounds/bounds.csv").open() as f:
+        bounds = {r["instance"]: r for r in csv.DictReader(f)}
     summaries = []
     for instance in INSTANCES:
         for arm, multiples in ARMS.items():
             group = [r for r in rows if r["instance"] == instance and r["arm"] == arm]
             for clock in ("solve_s", "elapsed_s"):
                 for m in multiples:
-                    summaries.append(summary(group, clock, m, refs[instance]))
+                    summaries.append(summary(group, clock, m, refs[instance], bounds[instance]))
     write("comparison.csv", summaries)
     for arm in ARMS:
         print(arm, Counter(r["status"] for r in rows if r["arm"] == arm))

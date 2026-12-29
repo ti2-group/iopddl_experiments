@@ -33,11 +33,12 @@ class DesignTests(unittest.TestCase):
         self.assertIsNone(row["solve_s_1x_time"])
 
     def test_missing_incumbents(self):
-        ref = dict(instance="A", node_median="10", gurobi_cost="", budget_s="60")
+        ref = dict(instance="A", node_median="10", budget_s="60")
+        bound = dict(lower_bound="1", solver="cp_sat")
         group = [dict(arm="native", status="FEASIBLE", solve_s_1x_cost=i,
                       peak_rss_gib=1, rss_over_32_gib=False) for i in range(1, 11)]
         for row in group[6:]:
             row.update(status="NO_SOLUTION_RETURNED", solve_s_1x_cost=None)
-        self.assertEqual(summary(group, "solve_s", 1, ref)["median"], 5.5)
+        self.assertEqual(summary(group, "solve_s", 1, ref, bound)["median"], 5.5)
         group[5].update(status="NO_SOLUTION_RETURNED", solve_s_1x_cost=None)
-        self.assertIsNone(summary(group, "solve_s", 1, ref)["median"])
+        self.assertIsNone(summary(group, "solve_s", 1, ref, bound)["median"])

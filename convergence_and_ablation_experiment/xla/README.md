@@ -108,9 +108,11 @@ tar -xzf ../data/xla-segment-logs.tar.gz -C "$IOPDDL_XLA_OUT"
   trials, treats missing feasible solutions as infinity, and stays blank
   unless at least six found a solution. Counts and partial best costs remain
   available. `within_one_percent` counts solutions at most 1.01 times the
-  historical node-penalty median. [`xla_reference.csv`](../data/xla_reference.csv) contains columns 1, 2, 3 and
-  7 of the archived S6 table from 2026-12-22. Its Gurobi column is the archived
-  single run at its original budget, with its own timing conventions.
+  historical node-penalty median from [`xla_reference.csv`](../data/xla_reference.csv),
+  which retains the instance, budget, and median from the archived S6 table
+  dated 2026-12-22. `lower_bound` and `lower_bound_solver` come from the
+  one-hour CP-SAT and Toulbar2 runs in [`lower_bounds/bounds.csv`](../../lower_bounds/bounds.csv).
+  The same bound is shown for each checkpoint of an instance.
 * A CP-SAT OPTIMAL status applies to the converted model. For the contest,
   use the validated cost at the requested deadline. A 2× run's final solver
   status does not establish optimality at the 1× checkpoint.
