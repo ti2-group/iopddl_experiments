@@ -48,9 +48,43 @@ validates them, compresses them and saves the best feasible vector at each
 deadline. The final returned vector is also checked using its receipt time.
 If the process is killed, raw traces may still need recovery.
 
+## Shared XLA driver and patches
+
+This experiment and [Crosscuts](../../crosscuts/README.md) build the same
+`seeded_contest` executable. [The driver](contest_driver_600.cc) reads contest
+JSON, passes a timeout of up to 600 seconds to XLA and prints the final result.
+Crosscuts selects `native`. The comparison here runs both encodings.
+
+[prepare.sh](prepare.sh) exports the pinned XLA revision into a fresh build
+directory and adds a separate `seeded_solver` target. It leaves the source
+checkout untouched. The two OR-Tools patches apply to the C++ dependency
+that Bazel builds for XLA (v9.11). The Python OR-Tools package is unaffected.
+
+* [native.patch](native.patch) sets eight workers and the requested
+  `IOPDDL_SEED`, records the start of `Solve` and exports the variable
+  indices for each node's strategies. `IOPDDL_ENCODING=native` keeps XLA's
+  memory reducer. Only `segment` selects the alternative memory constraints.
+* [ortools-text-format.patch](ortools-text-format.patch) serializes solver
+  parameters with protobuf `TextFormat` so OR-Tools can parse them again.
+  Debug strings can include a prefix such as `goo.gle/debugstr`. The
+  protobuf-lite path still uses binary serialization.
+* [sat-observer.patch](sat-observer.patch) registers a CP-SAT solution
+  callback. It uses the selector map in `IOPDDL_TRACE_MAP` to reconstruct
+  each strategy vector and writes it to `IOPDDL_TRACE_OUT` with elapsed
+  time since `IOPDDL_TRACE_ORIGIN`. The runners check memory limits in bytes
+  and recompute integer costs for each vector. This gives the time to the
+  first feasible plan and the best cost at each deadline, which the final
+  response alone cannot provide.
+
+[build.sh](build.sh) checks the prepared inputs, runs Bazel, verifies the
+patched SAT interface and installs `bin/seeded_contest` in the calling
+experiment directory. [build.slurm](build.slurm) supplies the cluster
+resource limits. Crosscuts calls the same scripts directly with a separate
+build directory. Both builds record their checksums in `build.sha256`.
+
 ## Reproduction
 
-Use Linux with Slurm, Python 3.10+, GNU time and timeout, zstd, CMake, GCC 12,
+Use Linux with Slurm, Python 3.10+, GNU time and timeout, zstd, patch, flock, CMake, GCC 12,
 Bazel 7.7.0, and a working OpenXLA build environment. Build the [LENS
 validator](../competitors/README.md) with the competitor scripts first.
 Obtain a checkout of [OpenXLA](https://github.com/openxla/xla) and the

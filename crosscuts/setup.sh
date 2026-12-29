@@ -16,49 +16,9 @@ if [[ -n ${SEEDED_CONTEST:-} ]]; then
     install -m755 "$SEEDED_CONTEST" bin/seeded_contest
     exit 0
 fi
-root=$PWD
-revision=1975d22b488a0c4c68f4c65463a5f12591d79505
-pkg=xla/hlo/experimental/auto_sharding
-mkdir work/xla
-git -C "${XLA_SOURCE:?path to the OpenXLA checkout}" archive "$revision" | tar -xf - -C work/xla
-src="work/xla/$pkg"
-curl --fail --location --retry 3 https://raw.githubusercontent.com/scanhex/iopddl/6258e2c399a8cc4734d643caf7a71cccb1c68ea1/external/nlohmann_json/single_include/nlohmann/json.hpp -o "$src/contest_json.hpp"
-echo "f98b7c9ed662e038318867a8249a064f590af4f5ef1537b85bce659a32dc1e34  $src/contest_json.hpp" | sha256sum -c -
-echo "f224d01604e983112be15c9f51d3e32afd7ccbc67715dbb38789aa6e950e7ab5  xla/contest_driver_600.cc" | sha256sum -c -
-cp xla/contest_driver_600.cc "$src/"
-patch -F0 -o "$src/seeded_problem.cc" "$src/auto_sharding_cpsat_for_problem.cc" < xla/native.patch
-echo "9784b76f0cac787e028c02a6815a2eb5edec74d574203e33ac1f3271592836e0  $src/seeded_problem.cc" | sha256sum -c -
-for file in xla/ortools-text-format.patch xla/sat-observer.patch; do
-    { printf '\n'; cat "$file"; } >> work/xla/third_party/ortools/ortools.patch
-done
-echo "1b4a7421cecf51fcfbb7c564710a35623de177e94b85f856a03228d3ff3c6599  work/xla/third_party/ortools/ortools.patch" | sha256sum -c -
-# Clone the solver target to keep the instrumentation local to this binary.
-python3 - "$src/BUILD" <<'PY'
-from pathlib import Path
-import sys
-path = Path(sys.argv[1])
-text = path.read_text()
-start = text.index('cc_library(\n    name = "auto_sharding_solver"')
-rule = text[start:text.index('\n)', start) + 2]
-rule = rule.replace('"auto_sharding_solver"', '"seeded_solver"')
-rule = rule.replace('auto_sharding_cpsat_for_problem.cc', 'seeded_problem.cc')
-with path.open('a') as f:
-    print('\n' + rule, file=f)
-PY
-cat >> "$src/BUILD" <<'BUILD'
-
-xla_cc_binary(
-    name = "seeded_contest",
-    srcs = ["contest_driver_600.cc", "contest_json.hpp"],
-    deps = [
-        ":seeded_solver",
-        ":auto_sharding_strategy",
-        ":iopddl_lib",
-        "@com_google_absl//absl/time",
-    ],
-)
-BUILD
-cd work/xla
-bazel build -c opt "//$pkg:seeded_contest"
-echo "feb0e7a5b46abdc58e1e34ec7c96a61f8ac08d7ab9919a03c165580e5801b646  bazel-xla/external/com_google_ortools/ortools/linear_solver/sat_interface.cc" | sha256sum -c -
-install -m755 "bazel-bin/$pkg/seeded_contest" "$root/bin/seeded_contest"
+shared=../convergence_and_ablation_experiment/xla
+header=work/json.hpp
+curl --fail --location --retry 3 https://raw.githubusercontent.com/scanhex/iopddl/6258e2c399a8cc4734d643caf7a71cccb1c68ea1/external/nlohmann_json/single_include/nlohmann/json.hpp -o "$header"
+export XLA_BUILD="$PWD/work/build"
+bash "$shared/prepare.sh" "${XLA_SOURCE:?path to the OpenXLA checkout}" "$header" "$(command -v bazel)"
+bash "$shared/build.sh"

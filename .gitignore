@@ -16,3 +16,4 @@ convergence_and_ablation_experiment/xla/bin/
 convergence_and_ablation_experiment/xla/logs/
 convergence_and_ablation_experiment/xla/output/
 convergence_and_ablation_experiment/xla/*-[0-9]*.log
+convergence_and_ablation_experiment/xla/build.sha256

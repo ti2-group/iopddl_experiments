@@ -169,7 +169,7 @@ feasibility, especially on I/R. All output plans are checked in bytes.
 ## Run fresh experiments
 
 Use Linux x86-64, Python 3.12 or 3.13, Slurm, GNU time and timeout, curl,
-unzip, patch, git and Bazel 7.7.0. Provide the original [benchmarks](../README.md).
+unzip, patch, flock, git and Bazel 7.7.0. Provide the original [benchmarks](../README.md).
 The following commands run from the repository root.
 
 ```bash
@@ -183,14 +183,24 @@ uv run --locked crosscuts/submit.py --benchmarks ../benchmarks
 
 The setup script extracts the static CPU executable from the checksum-pinned
 [jax-iopddl 0.1.0rc8 wheel](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.8).
-It does not install JAX or require a GPU. It builds the seeded contest
-driver from [OpenXLA 1975d22](https://github.com/openxla/xla/commit/1975d22b488a0c4c68f4c65463a5f12591d79505)
-with the convergence experiment's OR-Tools observer and parameter serialization
-patch. Build this on a suitable build host. Set `SEEDED_CONTEST` to an
-absolute path to reuse the original executable instead. For a fresh build
-whose binary hash differs due to compiler or host differences, verify the
-build and set `ALLOW_REBUILD=1` when submitting. Each trial records the binary
-and model digests.
+It does not install JAX or require a GPU. For a source build, the script runs
+the [shared XLA build and patches](../convergence_and_ablation_experiment/xla/README.md#shared-xla-driver-and-patches)
+on [OpenXLA 1975d22](https://github.com/openxla/xla/commit/1975d22b488a0c4c68f4c65463a5f12591d79505)
+in a fresh `crosscuts/work/build/` directory. Crosscuts uses the native
+memory reducer and the same CP-SAT solution observer as the convergence study.
+
+If you already have the original convergence executable, skip the XLA build
+by running this command from the repository root in place of the
+`XLA_SOURCE` setup command above. The script checks the executable against
+the published run's SHA-256 digest.
+
+```bash
+SEEDED_CONTEST="$PWD/convergence_and_ablation_experiment/xla/bin/seeded_contest" bash crosscuts/setup.sh
+```
+
+If a different compiler or build host changes the binary hash, verify the
+fresh build and set `ALLOW_REBUILD=1` when submitting. Each trial records
+the binary and model digests.
 
 The checkout, environment and generated files must be shared across nodes.
 The published trials ran on Draco Intel Xeon Platinum 8360Y CPUs. Each
