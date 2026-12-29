@@ -58,13 +58,8 @@ chmod +x bin/iopddl
 
 ## Notes on Solver Behavior
 
-The source code in this repository is almost identical to our original contest submission.
-However, due to observed internal solver timeout issues with the instance `asplos-2025-iopddl-W.json`, we introduced the `-t` parameter.
-
-To improve solver performance on that instance, try increasing the WCSP solver timeout:
-```bash
-./iopddl asplos-2025-iopddl-W.json 300 -t 60
-```
+The current solver starts with a 12 CPU-second inner slice by default and
+extends eligible Toulbar searches in place.
 
 We also fixed a usage constraint bug in our optimal algorithm, so you can expect lower-cost solutions on `asplos-2025-iopddl-V.json`.
 

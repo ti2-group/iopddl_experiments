@@ -1,0 +1,25 @@
+diff --git a/ortools/linear_solver/proto_solver/proto_utils.h b/ortools/linear_solver/proto_solver/proto_utils.h
+--- a/ortools/linear_solver/proto_solver/proto_utils.h
++++ b/ortools/linear_solver/proto_solver/proto_utils.h
+@@ -21,6 +21,7 @@
+ #include "absl/log/check.h"
+ #include "absl/status/statusor.h"
+ #include "google/protobuf/message.h"
++#include "google/protobuf/text_format.h"
+ #include "ortools/base/logging.h"
+ #include "ortools/linear_solver/linear_solver.pb.h"
+ #include "ortools/port/proto_utils.h"
+@@ -80,9 +81,11 @@ std::string EncodeParametersAsString(const P& parameters) {
+     std::string bytes;
+     CHECK(parameters.SerializeToString(&bytes));
+     return bytes;
++  } else {
++    std::string text;
++    CHECK(google::protobuf::TextFormat::PrintToString(parameters, &text));
++    return text;
+   }
+-
+-  return ProtobufShortDebugString(parameters);
+ }
+ 
+ }  // namespace operations_research
