@@ -28,31 +28,12 @@ adaptive node-penalty method and the Lagrangian proximal-bundle baseline.
 
 See `lagrange_baseline_experiment/README.md` for reproduction instructions.
 
-### Competitor and OpenXLA runs on Draco
+### Convergence, ablation, and contest solver runs
 
-[Reproduction instructions](draco/README.md) · [Competitor trials](draco/data/competitor_trials.csv) · [OpenXLA trials](draco/data/xla_trials.csv)
+[Reproduction instructions](convergence_and_ablation_experiment/README.md) · [Competitor trials](convergence_and_ablation_experiment/data/competitor_trials.csv) · [OpenXLA trials](convergence_and_ablation_experiment/data/xla_trials.csv)
 
-The Draco experiments cover the four available competitor implementations and
-the native and segment-tree OpenXLA variants. They include per-run results and
-original solver logs. The organizer scores remain available in
-[iopddl_final_results.csv](iopddl_final_results.csv).
-
-### Convergence and ablation
-
-The files are in `convergence_and_ablation_experiment`. All experiments use ten
-seeds per instance. To run the node-specific penalty experiments:
-
-```bash
-bash convergence_and_ablation_experiment/convergence_and_ablation.sh
-```
-
-To run the global-penalty comparison:
-
-```bash
-bash convergence_and_ablation_experiment/convergence_global_penalty.sh
-```
-
-The directory includes solver logs, parsing scripts, and parsed data.
+This directory contains the convergence and ablation experiments and the
+Draco runs for the four competitor implementations and both OpenXLA variants.
 
 ### Lower bounds
 
