@@ -35,6 +35,12 @@ See `lagrange_baseline_experiment/README.md` for reproduction instructions.
 This directory contains the convergence and ablation experiments and the
 Draco runs for the four competitor implementations and both OpenXLA variants.
 
+### Gemma 2 27B sharding and GPU replay
+
+The [Gemma 2 experiment](gemma2_sharding_experiment/README.md) compares
+IOPDDL and native XLA CP-SAT for SFT and inference across three GPU meshes,
+with ten seeds per solver and crosscut setting and a one-GPU inference baseline. It includes Ara Slurm jobs and CSV analysis.
+
 ### Lower bounds
 
 [Results](lower_bounds/bounds.csv) · [Settings by instance](lower_bounds/config.json) · [Logs](lower_bounds/logs)
