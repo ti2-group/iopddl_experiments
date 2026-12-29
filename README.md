@@ -28,33 +28,18 @@ adaptive node-penalty method and the Lagrangian proximal-bundle baseline.
 
 See `lagrange_baseline_experiment/README.md` for reproduction instructions.
 
-### Comparison with XLA
+### Convergence, ablation, and contest solver runs
 
-This uses the data supplied by the contest organizers and the median scores for
-V and W obtained in the convergence experiments with the fixed solver.
+[Reproduction instructions](convergence_and_ablation_experiment/README.md) · [Competitor trials](convergence_and_ablation_experiment/data/competitor_trials.csv) · [OpenXLA trials](convergence_and_ablation_experiment/data/xla_trials.csv)
+
+This directory contains the convergence and ablation experiments and the
+Draco runs for the four competitor implementations and both OpenXLA variants.
 
 ### Gemma 2 27B sharding and GPU replay
 
 The [Gemma 2 experiment](gemma2_sharding_experiment/README.md) compares
 IOPDDL and native XLA CP-SAT for SFT and inference across three GPU meshes,
 with ten seeds per solver and crosscut setting and a one-GPU inference baseline. It includes Ara Slurm jobs and CSV analysis.
-
-### Convergence and ablation
-
-The files are in `convergence_and_ablation_experiment`. All experiments use ten
-seeds per instance. To run the node-specific penalty experiments:
-
-```bash
-bash convergence_and_ablation_experiment/convergence_and_ablation.sh
-```
-
-To run the global-penalty comparison:
-
-```bash
-bash convergence_and_ablation_experiment/convergence_global_penalty.sh
-```
-
-The directory includes solver logs, parsing scripts, and parsed data.
 
 ### Lower bounds
 
@@ -198,7 +183,7 @@ The solver binary (`iopddl`) accepts an input problem in JSON format, a timeout,
 - `-q`        Quiet mode (do not print node strategies).
 
 
-The internal solver timeout is the only tunable hyperparameter and may need to be increased for large instances.
+The initial inner timeout defaults to 12 CPU seconds on all instances. The solver extends an active Toulbar search in up to five-second slices when workers still need results and time remains.
 
 **Example:**
 ```sh
