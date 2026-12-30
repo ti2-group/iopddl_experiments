@@ -15,6 +15,33 @@ Slurm allocations with the contest limits of 8 CPUs and 32 GiB RAM. Up to 48 run
 are executed concurrently; the array throttle may be lowered if required by the
 cluster configuration.
 
+## Reproduce the paired comparison
+
+The paper uses the [500 dedicated-node trials](results/exclusive/) for both methods.
+[collect_draco.py](collect_draco.py) extracts the final costs, improving incumbents
+and per-round values from the original study logs. The shared-node runs in
+`results/` are separate.
+
+Run from the repository root after [CPU setup](../README.md#requirements).
+With eight dedicated cores and 32 GiB of RAM, allow six minutes for K.
+
+~~~bash
+.venv-cpu/bin/python lagrange_baseline_experiment/trials.py K --seed 1
+~~~
+
+Each invocation checks the installed executables, runs both methods and
+validates each solution against the original graph. Logs and plans go to
+`new-trials/`. Use a new `--output` directory for repeats. To repeat all
+500 runs with the paper's 30-second inner slice for W, allow 25 serial hours.
+
+~~~bash
+for i in {A..Y}; do
+  for seed in $(cat lagrange_baseline_experiment/seeds.txt); do
+    .venv-cpu/bin/python lagrange_baseline_experiment/trials.py "$i" --seed "$seed" --output rerun
+  done
+done
+~~~
+
 ## Run on Slurm
 
 Install the [combined CPU wheel](../README.md#requirements) at the

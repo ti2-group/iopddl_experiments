@@ -1,5 +1,7 @@
 # Scaling Intra-Operator Parallelism for Distributed Deep Learning
 
+[Reproduce the paper](REPRODUCING.md) · [Median costs](results/medians.csv) · [Normalized scores](results/scores.csv) · [Lower bounds and gaps](results/gaps.csv)
+
 ## Requirements
 
 Run the CPU experiments on Linux x86-64 with glibc 2.28 or newer,
@@ -193,4 +195,4 @@ docker run --rm --platform linux/amd64 -v "$PWD:/data:ro" iopddl-solver /data/co
 ```
 
 ## Plots
-The code to generate the plots is in `plots.ipynb`
+Use [reproduce.py](reproduce.py) for the paper figures and tables. The exploratory notebook is in `plots.ipynb`.
