@@ -12,7 +12,8 @@ sbatch convergence_and_ablation_experiment/convergence_and_ablation.sh
 sbatch convergence_and_ablation_experiment/convergence_global_penalty.sh
 ```
 
-Each array covers ten seeds on A–Y. Running either script under Bash
+Each array covers ten seeds on A–Y. Each Slurm task runs a single solver on eight
+physical cores of an exclusive node with 32 GiB of RAM. Running either script under Bash
 instead runs just the first seed. Both use the same installed `iopddl`
 with `-w nodes` or `-w global`. Both read the [shared budget table](../lagrange_baseline_experiment/instances.tsv).
 The initial inner timeout is 12 CPU seconds on every graph. W still has

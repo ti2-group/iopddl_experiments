@@ -10,30 +10,20 @@ uses exact repair or an augmented-Lagrangian post-processing pass.
 The matrix contains all 25 contest instances and the ten paper seeds, for 500
 runs in total. All instances start with a 12 CPU-second Toulbar2 slice
 and use the total budgets in [`instances.tsv`](instances.tsv). W has a 300-second total limit.
-Fresh runs use standard shared-node
-Slurm allocations with the contest limits of 8 CPUs and 32 GiB RAM. Up to 48 runs
-are executed concurrently; the array throttle may be lowered if required by the
-cluster configuration.
+Each Slurm task reserves one exclusive node and runs one solver with eight
+physical cores and 32 GiB of RAM. The array permits up to 48 concurrent trials.
 
 ## Recorded measurements
 
-The two September 10, 2026 Draco runs used the same executable, seeds, CPU
-and memory limits. The first reserved whole nodes and the second allowed
-other jobs on the nodes. With a fixed time budget the two runs can finish
-different numbers of iterations.
+[per_run.csv](results/per_run.csv) contains all 500 trials used in the paper.
+Run [`python3 summarize.py`](summarize.py) to verify the
+[instance summaries](results/per_instance.csv) and [paired ratios](results/bundle_vs_node.csv).
+Use `--rebuild` to regenerate those summaries from the same table.
 
-- [paper_runs.csv](results/paper_runs.csv) contains the trials used in the paper.
-  The 480 non-W rows come from the dedicated-node run (Slurm array 8911085).
-  [incumbents.csv](results/incumbents.csv) records each improvement in feasible
-  cost within the budget. [rounds.csv](results/rounds.csv) gives the best valid
-  incumbent and latest worker time per node-penalty round for Figure 8.
-- [per_run.csv](results/per_run.csv) contains the shared-node replication
-  (array 8912143 for the 480 non-W rows). Run [`python3 summarize.py`](summarize.py)
-  to verify its [instance summaries](results/per_instance.csv) and
-  [paired ratios](results/bundle_vs_node.csv).
-
-Both tables use the same 20 updated W trials on shared nodes, with a 12-second
-initial inner limit and 300 seconds overall. The [node/global ablation](../convergence_and_ablation_experiment/README.md)
+[incumbents.csv](results/incumbents.csv) records each improvement in feasible
+cost within the budget. [rounds.csv](results/rounds.csv) gives the best valid
+incumbent and latest worker time per node-penalty round for Figure 8.
+The [node/global ablation](../convergence_and_ablation_experiment/README.md)
 uses separate runs with full assignments and greedy pass timings.
 
 ## Reproduce the paired comparison

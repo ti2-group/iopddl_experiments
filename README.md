@@ -39,7 +39,7 @@ install LaTeX.
 
 Every IOPDDL run starts with a 12-second inner budget. The solver can
 extend an active search in five-second slices. The [paired node/bundle
-comparison](lagrange_baseline_experiment/results/paper_runs.csv) and
+comparison](lagrange_baseline_experiment/results/per_run.csv) and
 [node/global ablation](convergence_and_ablation_experiment/README.md)
 are separate measurements. The latter supplies the verified starting
 plans for the lower-bound calculations.

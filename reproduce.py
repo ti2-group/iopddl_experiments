@@ -41,10 +41,10 @@ def matrix(rows, field, seed="seed"):
     return m.loc[letters, seeds]
 
 
-# Match by seed. The W pairs come from the separate 12-second sweep.
+# Match the two methods by instance and seed.
 study = lag / "results"
 records = pd.read_csv(study / "incumbents.csv")
-reference = pd.read_csv(study / "paper_runs.csv")
+reference = pd.read_csv(study / "per_run.csv")
 assert (
     len(reference) == 500
     and reference.has_valid_incumbent.all()
