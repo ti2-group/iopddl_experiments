@@ -6,9 +6,9 @@
 
 Run the CPU experiments on Linux x86-64 with glibc 2.28 or newer,
 CPython 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-The [jax-iopddl rc10 release](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.10)
+The [jax-iopddl rc11 release](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.11)
 provides the `iopddl` solver, native `jax-iopddl-contest` runner and
-`_toulbar` lower-bound extension in one wheel. The [solver source](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.10)
+`_toulbar` lower-bound extension in one wheel. The [solver source](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.11)
 and build instructions live in that repository.
 
 From the experiment repository root, run
@@ -36,6 +36,13 @@ implementations. For plotting, run `uv sync --locked --extra plots` and
 install LaTeX.
 
 ## Experiments
+
+Every IOPDDL run starts with a 12-second inner budget. The solver can
+extend an active search in five-second slices. W retains its 300-second
+total budget. Its [paired comparison](lagrange_baseline_experiment/results/W_trials.csv)
+and [node/global ablation](convergence_and_ablation_experiment/data/W_convergence.csv)
+are separate measurements. The latter supplies the verified W starting plan
+for the lower-bound calculation.
 
 The organizers' competition results are in `iopddl_final_results.csv`.
 Download the [benchmark instances](https://github.com/google/iopddl/tree/main/benchmarks)
@@ -141,7 +148,7 @@ with the same `--output` directory to collect the logs into `bounds.csv`.
 marginal equalities on the edge variables and segment-tree memory constraints
 in bytes. The starting plan supplies a partial hint and an inclusive cutoff.
 
-[Toulbar2](https://github.com/ti2-group/jax-iopddl/blob/v0.1.0-rc.10/bounds/toulbar.cpp) runs the selected mode on one fixed
+[Toulbar2](https://github.com/ti2-group/jax-iopddl/blob/v0.1.0-rc.11/bounds/toulbar.cpp) runs the selected mode on one fixed
 relaxation. `hard_rows` indexes intervals between consecutive sorted
 lifetime endpoints, starting at zero. Other rows contribute prices to the
 node costs. We round these penalties down and subtract the floor of capacity
@@ -174,8 +181,8 @@ RSS with `getrusage`.
 
 ## Solver
 
-See the [C++ driver](https://github.com/ti2-group/jax-iopddl/blob/v0.1.0-rc.10/main.cpp)
-and [native XLA integration](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.10/integrations/contest).
+See the [C++ driver](https://github.com/ti2-group/jax-iopddl/blob/v0.1.0-rc.11/main.cpp)
+and [native XLA integration](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.11/integrations/contest).
 From the activated CPU environment, try the example with the default
 adaptive node penalties, the global ablation and the bundle method.
 

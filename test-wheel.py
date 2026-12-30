@@ -11,13 +11,14 @@ import time
 
 import _toulbar
 
+from convergence_and_ablation_experiment import parse_ablation, parse_convergence
 from lower_bounds.cp_sat import solve
 from lower_bounds.run import evaluate
 
 root = Path(__file__).resolve().parent
 bin_dir = Path(sys.executable).parent
 wheel = distribution("jax-iopddl")
-assert wheel.version == "0.1.0rc10", wheel.version
+assert wheel.version == "0.1.0rc11", wheel.version
 installed = {wheel.locate_file(f).resolve() for f in wheel.files}
 
 for path in (bin_dir / "iopddl", bin_dir / "jax-iopddl-contest", Path(_toulbar.__file__)):
@@ -56,3 +57,29 @@ start = dict(strategies=result["strategies"], cost=445, solver_seed=1, workers=1
 assert solve(problem, start, lambda: 15, lambda lb, *_: bounds.append(lb), evaluate) == "OPTIMAL"
 assert max(bounds) == 445
 print("cp_sat", max(bounds))
+
+
+# Exercise the exact parsers used by the paper. A larger graph prevents the
+# small-problem exact solver from winning before a refinement has completed.
+with tempfile.TemporaryDirectory() as temp:
+    nodes = problem["nodes"]
+    for key, value in (("costs", [0]), ("usages", [0]), ("intervals", [0, 1])):
+        nodes[key].extend([value] * (2000 - len(nodes[key])))
+    problem["usage_limit"] = 100000
+    graph = Path(temp) / "trace.json"
+    graph.write_text(json.dumps({"problem": problem}))
+    folder = Path(temp) / "s43"
+    folder.mkdir()
+    for mode, suffix in (("nodes", ""), ("global", "_global")):
+        path = folder / f"W{suffix}_solver.out"
+        with path.open("w") as stream:
+            subprocess.run(
+                [bin_dir / "iopddl", graph, "3", "-j", "2", "-s", "43", "-t", "12",
+                 "-w", mode, "--trace-greedy"], cwd=temp, stdout=stream, check=True, timeout=20,
+            )
+        trace = parse_convergence.read_all_results(temp, global_weights=bool(suffix))
+        assert trace and min(float(r["cost"]) for r in trace) == 415
+        passes = parse_ablation.parse_log_file(path)
+        assert passes and all(r["before_greedy"] >= r["after_greedy"] >= 415 for r in passes)
+    assert parse_ablation.read_all_results(temp)
+    print("Both penalty traces and greedy measurements parsed")

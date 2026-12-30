@@ -17,15 +17,17 @@ dir="$output/s$seed"
 mkdir -p "$dir"
 test -x "$solver" || { echo 'Run bash setup-wheel.sh first' >&2; exit 1; }
 (cd "$root" && sha256sum --quiet -c .venv-cpu/lock.sha256 .venv-cpu/solvers.sha256)
-instances=({A..Y})
-for i in "${!instances[@]}"; do
-    name=${instances[i]}
-    seconds=$((60 * (1 + i / 5)))
-    inner=12
-    if [[ $name == W ]]; then inner=30; fi
+if [[ -n ${IOPDDL_INSTANCE:-} && ! $IOPDDL_INSTANCE =~ ^[A-Y]$ ]]; then
+    echo "IOPDDL_INSTANCE must be one letter from A through Y" >&2
+    exit 2
+fi
+while read -r name seconds inner; do
+    if [[ -n ${IOPDDL_INSTANCE:-} && $name != "$IOPDDL_INSTANCE" ]]; then continue; fi
+    [[ $inner == 12 ]] || { echo "Unexpected inner timeout for $name" >&2; exit 1; }
     log="$dir/${name}${suffix}_solver.out"
     input="$benchmarks/asplos-2025-iopddl-$name.json"
     test -f "$input" || { echo "Missing $input" >&2; exit 1; }
     echo "Processing $name, seed $seed, $mode"
-    "$solver" "$input" "$seconds" -j 8 -s "$seed" -t "$inner" -w "$mode" > "$log"
-done
+    "$solver" "$input" "$seconds" -j 8 -s "$seed" -t "$inner" -w "$mode" --trace-greedy \
+        --solution-out "${log%.out}.json" > "$log" </dev/null
+done < "$root/lagrange_baseline_experiment/instances.tsv"
