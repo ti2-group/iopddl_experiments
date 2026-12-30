@@ -20,7 +20,10 @@ python lower_bounds/run.py --show
 
 Setup installs the locked release in `.venv-cpu`, verifies its executables
 and extension, and records the solver checksums. The CPU setup skips the
-JAX runtime and CUDA. The separate Python OR-Tools dependency supplies
+JAX runtime and CUDA. The `iopddl` executable is fully static.
+`jax-iopddl-contest` uses the system C++ runtime, and both it and the
+Python extension use glibc. No external Toulbar2 or OpenMP installation
+is needed. The separate Python OR-Tools dependency supplies
 CP-SAT for lower bounds. Use the activated environment's `python` for the
 commands below. Rerunning setup updates the environment from `uv.lock`.
 

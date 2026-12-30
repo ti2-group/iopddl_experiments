@@ -4,6 +4,12 @@ __pycache__/
 lower_bounds/runs/
 slurm-*.out
 
+# Keep build products from earlier source-based checkouts out of Git.
+lower_bounds/build/
+convergence_and_ablation_experiment/xla/build/
+convergence_and_ablation_experiment/xla/bin/
+convergence_and_ablation_experiment/xla/build.sha256
+
 # Local contest solver runs
 convergence_and_ablation_experiment/competitors/build/
 convergence_and_ablation_experiment/competitors/src/
