@@ -20,14 +20,14 @@ python test-wheel.py
 python lower_bounds/run.py --show
 ```
 
-Setup installs the locked release in `.venv-cpu`, verifies its executables
+[setup-wheel.sh](setup-wheel.sh) installs the locked release in `.venv-cpu`, verifies its executables
 and extension, and records the solver checksums. The CPU setup skips the
 JAX runtime and CUDA. The `iopddl` executable is fully static.
 `jax-iopddl-contest` uses the system C++ runtime, and both it and the
 Python extension use glibc. No external Toulbar2 or OpenMP installation
 is needed. The separate Python OR-Tools dependency supplies
 CP-SAT for lower bounds. Use the activated environment's `python` for the
-commands below. Rerunning setup updates the environment from `uv.lock`.
+commands below. Rerunning setup updates the environment from [`uv.lock`](uv.lock).
 
 [Gemma GPU replay](gemma2_sharding_experiment/README.md) uses the same
 solver wheel with the matching JAX, jaxlib and CUDA 12 wheels. Keep that
@@ -44,7 +44,7 @@ comparison](lagrange_baseline_experiment/results/per_run.csv) and
 are separate measurements. The latter supplies the verified starting
 plans for the lower-bound calculations.
 
-The organizers' competition results are in `iopddl_final_results.csv`.
+The organizers' competition results are in [`iopddl_final_results.csv`](iopddl_final_results.csv).
 After activating the CPU environment, download and unpack
 [Google's 25 benchmark instances](https://github.com/google/iopddl/tree/8a61c4359c5a330a04c8ef1780402cc254d28f29/benchmarks)
 from the repository root.
@@ -53,7 +53,7 @@ from the repository root.
 python download-benchmarks.py
 ```
 
-The script verifies the uncompressed SHA-256 digests in `lower_bounds/config.json`
+[download-benchmarks.py](download-benchmarks.py) verifies the uncompressed SHA-256 digests in [`lower_bounds/config.json`](lower_bounds/config.json)
 and places both `.json` and `.json.gz` files in `../benchmarks/` (about 4.7 GiB).
 It reuses valid inputs and stops on a checksum mismatch without overwriting existing files.
 The solver reads the JSON files directly. The paired trial runner uses the gzip copies.
@@ -63,7 +63,7 @@ The solver reads the JSON files directly. The paired trial runner uses the gzip 
 `lagrange_baseline_experiment` contains the comparison between the
 adaptive node-penalty method and the Lagrangian proximal-bundle baseline. 
 
-See `lagrange_baseline_experiment/README.md` for reproduction instructions.
+See [`lagrange_baseline_experiment/README.md`](lagrange_baseline_experiment/README.md) for reproduction instructions.
 
 ### Convergence, ablation, and contest solver runs
 
@@ -82,7 +82,7 @@ with ten seeds per solver and crosscut setting and a one-GPU inference baseline.
 
 [Tables S10 and S11](crosscuts/results/tables.md) compare node matching,
 node and resharding matching, and oracle grouping across four benchmark
-pairs. Run `uv run --locked crosscuts/report.py` to regenerate the tables
+pairs. Run [`uv run --locked crosscuts/report.py`](crosscuts/report.py) to regenerate the tables
 from the ten-seed convergence logs and certified bounds. See the
 [reproduction instructions](crosscuts/README.md) for fresh runs on Slurm.
 
@@ -90,7 +90,7 @@ from the ten-seed convergence logs and certified bounds. See the
 
 [Results](lower_bounds/bounds.csv) · [Settings by instance](lower_bounds/config.json) · [Logs](lower_bounds/logs)
 
-The first 25 entries of `lower_bounds/config.json` list the solver and
+The first 25 entries of [`lower_bounds/config.json`](lower_bounds/config.json) list the solver and
 settings for A–Y, you can display them with the show flag:
 
 ```bash
@@ -126,7 +126,7 @@ each CP-SAT task requests 24 CPUs and 64 GiB, and each Toulbar2 task requests
 one CPU and 32 GiB. The default Slurm time limit is 65 minutes, including
 five minutes for startup and cleanup outside the one-hour experiment budget.
 
-After the jobs finish, run `python lower_bounds/run.py --summary`
+After the jobs finish, run [`python lower_bounds/run.py --summary`](lower_bounds/run.py)
 with the same `--output` directory to collect the logs into `bounds.csv`.
 
 #### Settings and starting plans
@@ -203,4 +203,4 @@ docker run --rm --platform linux/amd64 -v "$PWD:/data:ro" iopddl-solver /data/co
 ```
 
 ## Plots
-Use [reproduce.py](reproduce.py) for the paper figures and tables. The exploratory notebook is in `plots.ipynb`.
+Use [reproduce.py](reproduce.py) for the paper figures and tables. The exploratory notebook is in [`plots.ipynb`](plots.ipynb).

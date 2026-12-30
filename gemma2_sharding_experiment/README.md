@@ -42,9 +42,9 @@ export MODEL="$HOME/gemma-2-27b-bnb-int8"
 uv run --script gemma2_sharding_experiment/prepare_gemma.py "$MODEL"
 ~~~
 
-The script downloads [revision 938270f](https://huggingface.co/google/gemma-2-27b/tree/938270f5272feb02779b55c2bb2fffdd0f53ff0c) one FP32 shard at a time. It uses bitsandbytes 0.50.2 Int8Params for projection matrices and BF16 for embeddings and normalization weights. It retains the 24-shard layout and per-row scales used by the JAX loader. No weights are distributed. Rerun the same command after an interruption.
+[prepare_gemma.py](prepare_gemma.py) downloads [revision 938270f](https://huggingface.co/google/gemma-2-27b/tree/938270f5272feb02779b55c2bb2fffdd0f53ff0c) one FP32 shard at a time. It uses bitsandbytes 0.50.2 Int8Params for projection matrices and BF16 for embeddings and normalization weights. It retains the 24-shard layout and per-row scales used by the JAX loader. No weights are distributed. Rerun the same command after an interruption.
 
-The script verifies the configuration and all shards against `checkpoint.sha256`. It checks the index after sorting JSON keys because the original exporter used unordered sets. The manifest retains the original byte digest for archival comparisons. For an existing checkpoint, run `python3.12 gemma2_sharding_experiment/prepare_gemma.py --check "$MODEL"`. Report any mismatch separately before comparing timings.
+The script verifies the configuration and all shards against [`checkpoint.sha256`](checkpoint.sha256). It checks the index after sorting JSON keys because the original exporter used unordered sets. The manifest retains the original byte digest for archival comparisons. For an existing checkpoint, run [`python3.12 gemma2_sharding_experiment/prepare_gemma.py --check "$MODEL"`](prepare_gemma.py). Report any mismatch separately before comparing timings.
 
 The [recorded trials](results/gemma.csv) combine two-GPU measurements from rubrecht and four-GPU measurements from Ara. The eight-GPU rows contain search results only. [collect_gemma.py](collect_gemma.py) combines analyzer exports and checks matching assignments. The [additional two-device SFT searches](results/gemma-sft2-extended.csv) have no matching measurements.
 
