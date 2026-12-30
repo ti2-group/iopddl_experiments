@@ -168,39 +168,32 @@ feasibility, especially on I/R. All output plans are checked in bytes.
 
 ## Run fresh experiments
 
-Use Linux x86-64, Python 3.12 or 3.13, Slurm, GNU time and timeout, curl,
-unzip, patch, flock, git and Bazel 7.7.0. Provide the original [benchmarks](../README.md).
-The following commands run from the repository root.
+The checked-in measurements used OR-Tools 9.11. The
+[original reproduction scripts](https://github.com/ti2-group/iopddl_experiments/tree/ccec8a9d6515da74f0ebde2c7079faa7d7d6e589/crosscuts)
+remain available. New XLA trials require the OR-Tools 9.12 contest runner
+from the same `jax-iopddl` wheel as the [A–Y comparison](../convergence_and_ablation_experiment/xla/README.md).
+The runner logs the start of the model export to CP-SAT for the solve clock.
+The request-based JAX solver used by Gemma stays separate.
+
+Use Linux x86-64, CPython 3.12, uv, Slurm, zstd, GNU time and timeout.
+From a fresh checkout, use the original [benchmarks](../README.md) and
+run from the repository root. Skip the wheel installation if the A–Y
+comparison already installed it.
 
 ```bash
-uv sync --locked
+uv sync --locked --python 3.12
+bash crosscuts/setup.sh /path/to/jax_iopddl-0.1.0rc9-cp312-cp312-linux_x86_64.whl
 uv run --locked crosscuts/test_crosscuts.py
-git clone https://github.com/openxla/xla.git /path/to/xla
-XLA_SOURCE=/path/to/xla bash crosscuts/setup.sh
-uv run --locked crosscuts/submit.py --benchmarks ../benchmarks --dry-run
-uv run --locked crosscuts/submit.py --benchmarks ../benchmarks
+uv run --locked crosscuts/submit.py --benchmarks ../benchmarks --xla-only --dry-run
+uv run --locked crosscuts/submit.py --benchmarks ../benchmarks --xla-only
 ```
 
-The setup script extracts the static CPU executable from the checksum-pinned
-[jax-iopddl 0.1.0rc8 wheel](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.8).
-It does not install JAX or require a GPU. For a source build, the script runs
-the [shared XLA build and patches](../convergence_and_ablation_experiment/xla/README.md#shared-xla-driver-and-patches)
-on [OpenXLA 1975d22](https://github.com/openxla/xla/commit/1975d22b488a0c4c68f4c65463a5f12591d79505)
-in a fresh `crosscuts/work/build/` directory. Crosscuts uses the native
-memory reducer and the same CP-SAT solution observer as the convergence study.
-
-If you already have the original convergence executable, skip the XLA build
-by running this command from the repository root in place of the
-`XLA_SOURCE` setup command above. The script checks the executable against
-the published run's SHA-256 digest.
-
-```bash
-SEEDED_CONTEST="$PWD/convergence_and_ablation_experiment/xla/bin/seeded_contest" bash crosscuts/setup.sh
-```
-
-If a different compiler or build host changes the binary hash, verify the
-fresh build and set `ALLOW_REBUILD=1` when submitting. Each trial records
-the binary and model digests.
+The `--xla-only` mode runs 160 XLA trials. It verifies all generated
+graph hashes and reuses the 160 archived IOPDDL trials and eight bound
+jobs. The combined report goes to `crosscuts/work/results/`. Rebuild it
+with `uv run --locked crosscuts/report.py --xla-only --results crosscuts/work/results`.
+To run both solvers and recompute the bounds, omit `--xla-only` when
+submitting and use a separate fresh checkout.
 
 The checkout, environment and generated files must be shared across nodes.
 The published trials ran on Draco Intel Xeon Platinum 8360Y CPUs. Each
@@ -217,7 +210,7 @@ aggregate memory across forks.
 Fresh inputs, raw logs, checkpoint vectors and tables go to
 `crosscuts/work/`, separate from the released results. Use a fresh work
 directory for each study. The final Slurm job collects the new results.
-To repeat this step after all tasks succeed, run
+For a full two-solver run, repeat this step after all tasks succeed with
 
 ```bash
 uv run --locked crosscuts/report.py --collect --results crosscuts/work/results

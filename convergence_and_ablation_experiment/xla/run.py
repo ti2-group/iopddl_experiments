@@ -1,6 +1,7 @@
 """One native OpenXLA trial per exclusive allocation. Only score validated vectors."""
 from pathlib import Path
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -12,15 +13,16 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parent
-OUTPUT = Path(os.environ.get("IOPDDL_XLA_OUT", ROOT / "output")).resolve()
+OUTPUT = Path(os.environ.get("IOPDDL_XLA_OUT", ROOT / "output/ortools-9.12")).resolve()
 SEEDS = (1, 43, 1457, 789, 2468, 3579, 9876, 5432, 6543, 8765)
 INSTANCES = "ABCDEFGHIJKLMNOPQRSTUVWXY"
 # Across seeds rotate through all 25 before replaying a problem.
 ORDER = "APYQBXW" + "".join(i for i in INSTANCES if i not in "APYQBXW")
 ARMS = {"native": (1,), "segment": (1, 2)}
-BINARY = Path(os.environ.get("IOPDDL_XLA_BINARY", ROOT / "bin/seeded_contest")).resolve()
-CONTEST = Path(os.environ.get("IOPDDL_COMPETITOR_ROOT", ROOT.parent / "competitors")).resolve()
-VALIDATOR = Path(os.getenv("VALIDATOR", CONTEST / "build/lens/convergence_validate"))
+BINARY = ROOT / ".venv/bin/jax-iopddl-contest"
+sys.path.insert(0, str(ROOT.parents[1]))
+from lower_bounds.run import evaluate
+
 BENCHMARKS = Path(os.getenv("BENCHMARKS", ROOT.parents[2] / "benchmarks"))
 
 
@@ -76,22 +78,34 @@ def checkpoint(events, clock, deadline):
 
 def score(problem, out, setup, elapsed, returned, limits):
     # Preserve the arrival time of each original vector. A final driver response
-    # without a callback is eligible only at the time we actually receive it.
+    # is also scored at the time the process returns.
     traces = out / "events.txt"
     data = traces.read_bytes().splitlines(keepends=True) if traces.exists() else []
     records = [(float(t), p.strip()) for line in data if line.endswith(b"]\n")
                for t, p in [line.split(b" ", 1)]]
+    if returned is not None and not records:
+        raise RuntimeError(f"Missing incumbent trace in {out}")
     if returned is not None:
         records.append((elapsed, json.dumps(returned, separators=(",", ":")).encode()))
-    costs = []
-    if records:
-        costs = subprocess.check_output([VALIDATOR, problem],
-            input=b"".join(plan + b"\n" for _, plan in records)).decode().splitlines()
     events = []
-    for index, ((t, _), value) in enumerate(zip(records, costs, strict=True)):
-        invalid = value.startswith("INVALID ")
-        events.append(dict(index=index, elapsed_s=t, solve_s=None if setup is None else t - setup,
-                           cost=None if invalid else int(value), error=value if invalid else None))
+    if records:
+        graph = json.loads(problem.read_bytes())["problem"]
+        for index, (t, vector) in enumerate(records):
+            error = None
+            try:
+                cost = evaluate(graph, json.loads(vector))
+            except ValueError as exc:
+                cost, error = None, str(exc)
+            events.append(dict(index=index, elapsed_s=t, solve_s=None if setup is None else t - setup,
+                               cost=cost, error=error))
+        if os.getenv("VALIDATOR"):
+            reference = subprocess.check_output(
+                [os.environ["VALIDATOR"], problem],
+                input=b"".join(plan + b"\n" for _, plan in records),
+            ).decode().splitlines()
+            for event, value in zip(events, reference, strict=True):
+                if event["cost"] != (None if value.startswith("INVALID ") else int(value)):
+                    raise RuntimeError(f"Validator disagreement at event {event['index']}")
     write_json(out / "scores.json", events)
     checks = {}
     for multiple, limit in limits.items():
@@ -109,11 +123,17 @@ def score(problem, out, setup, elapsed, returned, limits):
                 truncated=len(data) + int(returned is not None) - len(records), checkpoints=checks)
 
 
-def execute(problem, out, arm, instance, seed, base, scratch):
+def execute(problem, out, arm, instance, seed, base):
+    if arm != "native":
+        raise ValueError("Segment results are archived only")
     limits = {m: base * m for m in ARMS[arm]}
     timeout = max(limits.values())
     out.mkdir(parents=True, exist_ok=False)
-    info = dict(instance=instance, seed=seed, arm=arm, budget_s=base, limit_s=timeout,
+    digest = hashlib.sha256(BINARY.read_bytes()).hexdigest()
+    if f"{digest}  .venv/bin/{BINARY.name}" not in (ROOT / "build.sha256").read_text().splitlines():
+        raise ValueError("The installed contest binary has changed since setup")
+    info = dict(binary_sha256=digest,
+                instance=instance, seed=seed, arm=arm, budget_s=base, limit_s=timeout,
                 host=socket.gethostname(), cpus=affinity(), job=os.getenv("SLURM_JOB_ID"),
                 array=os.getenv("SLURM_ARRAY_JOB_ID"), task=os.getenv("SLURM_ARRAY_TASK_ID"),
                 slurm_mem_mib=os.getenv("SLURM_MEM_PER_NODE"),
@@ -123,7 +143,7 @@ def execute(problem, out, arm, instance, seed, base, scratch):
     write_json(out / "launch.json", info)
     print(json.dumps(info), flush=True)
     env = dict(os.environ, IOPDDL_ENCODING=arm, IOPDDL_SEED=str(seed),
-               IOPDDL_TRACE_MAP=str(scratch / "selectors"), IOPDDL_TRACE_OUT=str(out / "events.txt"))
+               IOPDDL_TRACE_OUT=str(out / "events.txt"))
     cmd = ["timeout", "--kill-after=15", str(timeout + 900), "/usr/bin/time",
            "-f", "%M", "-o", out / "rss_kib", BINARY, problem, str(timeout)]
     with (out / "solver.log").open("w") as log:
@@ -135,6 +155,10 @@ def execute(problem, out, arm, instance, seed, base, scratch):
     rss = re.findall(r"^\d+$", rss_path.read_text(), re.M) if rss_path.exists() else []
     peak = int(rss[-1]) if rss else None
     text = (out / "solver.log").read_text(errors="replace")
+    version = re.search(r"^OR_TOOLS (9\.12\.\d+)$", text, re.M)
+    if not version or not re.search(r"^Starting CP-SAT solver v9\.12\.", text, re.M):
+        raise RuntimeError(f"Expected OR-Tools 9.12 in {out}")
+    info["ortools"] = version[1]
     start = re.search(r"^SOLVE_START_NS (\d+)", text, re.M)
     setup = int(start[1]) / 1e9 - origin if start else None
     params = re.search(r"^Parameters: (.*)", text, re.M)
@@ -164,7 +188,7 @@ def main():
         with problem.open("wb") as stream:
             subprocess.run(["zstd", "-qdc", BENCHMARKS / f"asplos-2025-iopddl-{instance}.json.zst"],
                            stdout=stream, check=True)
-        result = execute(problem, out, arm, instance, seed, budget(instance), scratch)
+        result = execute(problem, out, arm, instance, seed, budget(instance))
         if result["exit_code"] or not result["native"] or not result["encoding_logged"]:
             raise SystemExit(1)
 

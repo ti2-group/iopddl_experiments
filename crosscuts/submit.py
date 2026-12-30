@@ -15,6 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--benchmarks", type=Path, default=ROOT.parent / "benchmarks")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--xla-only", action="store_true", help="Reuse archived IOPDDL runs and bounds")
     args = parser.parse_args()
     os.chdir(ROOT)
     os.environ.update(PYTHON=sys.executable, IOPDDL_BENCHMARK_DIR=str(args.benchmarks.resolve()))
@@ -23,9 +24,7 @@ def main():
         if (WORK / "runs").exists() or (WORK / "bounds").exists():
             parser.error("Use a fresh work directory to avoid mixing trials")
         log.mkdir(exist_ok=True, parents=True)
-        for binary in ("seeded_contest", "iopddl"):
-            if not os.access(ROOT / "crosscuts/bin" / binary, os.X_OK):
-                parser.error("Run crosscuts/setup.sh first")
+        subprocess.run(["bash", "crosscuts/setup.sh"], check=True)
 
     def submit(name, command, dependencies=()):
         cmd = ["sbatch", "--parsable", "-J", name]
@@ -61,42 +60,46 @@ def main():
             [prep],
         )
 
-    match = submit_trials("iopddl", ("node", "both"), "cc-matches", "32G", 9, 32)
-    control = submit_trials("iopddl", ("none", "oracle"), "cc-controls", "32G", 9, 32)
     native = submit_trials("xla", ("full", "node", "oracle"), "cc-xla", "64G", 20, 24)
     large = submit_trials("xla", ("both",), "cc-xla-big", "0", 23, 6)
-    # Toulbar2 uses the saved plan. CP-SAT needs the fresh IOPDDL trials.
-    # I/R node + resharding needs fewer CP-SAT workers to fit in RAM.
-    batches = {}
-    for variant in ("node", "both"):
-        for i, pair in enumerate(PAIRS):
-            task = i if variant == "node" else i + len(PAIRS)
-            workers = 8 if (pair, variant) == ("IR", "both") else 24
-            solver = solver_for(pair, variant)
-            if solver == "toulbar":
-                workers = 1
-            batches.setdefault((solver, workers), []).append(str(task))
+    dependencies = [native, large]
+    if not args.xla_only:
+        match = submit_trials("iopddl", ("node", "both"), "cc-matches", "32G", 9, 32)
+        control = submit_trials("iopddl", ("none", "oracle"), "cc-controls", "32G", 9, 32)
+        # Toulbar2 uses the saved plan. CP-SAT needs the fresh IOPDDL trials.
+        # I/R node + resharding needs fewer CP-SAT workers to fit in RAM.
+        batches = {}
+        for variant in ("node", "both"):
+            for i, pair in enumerate(PAIRS):
+                task = i if variant == "node" else i + len(PAIRS)
+                workers = 8 if (pair, variant) == ("IR", "both") else 24
+                solver = solver_for(pair, variant)
+                if solver == "toulbar":
+                    workers = 1
+                batches.setdefault((solver, workers), []).append(str(task))
 
-    bounds = []
-    for (solver, workers), indices in batches.items():
-        toulbar = solver == "toulbar"
-        resources = ["--mem=8G"] if toulbar else ["--exclusive", "--mem=0"]
-        bounds.append(
-            submit(
-                "cc-toulbar" if toulbar else "cc-bound",
-                [
-                    f"--array={','.join(indices)}",
-                    f"-c{workers}",
-                    *resources,
-                    "--time=68",
-                    "crosscuts/run.slurm",
-                    "lower",
-                    "--workers",
-                    str(workers),
-                ],
-                [prep if toulbar else match],
+        bounds = []
+        for (solver, workers), indices in batches.items():
+            toulbar = solver == "toulbar"
+            resources = ["--mem=8G"] if toulbar else ["--exclusive", "--mem=0"]
+            bounds.append(
+                submit(
+                    "cc-toulbar" if toulbar else "cc-bound",
+                    [
+                        f"--array={','.join(indices)}",
+                        f"-c{workers}",
+                        *resources,
+                        "--time=68",
+                        "crosscuts/run.slurm",
+                        "lower",
+                        "--workers",
+                        str(workers),
+                    ],
+                    [prep if toulbar else match],
+                )
             )
-        )
+        dependencies.extend([*bounds, control])
+    mode = "--xla-only" if args.xla_only else "--collect"
     submit(
         "cc-report",
         [
@@ -104,9 +107,9 @@ def main():
             "--mem=4G",
             "--time=10",
             "--output=crosscuts/work/logs/report-%j.log",
-            '--wrap="$PYTHON" -B crosscuts/report.py --collect --results crosscuts/work/results',
+            f'--wrap="$PYTHON" -B crosscuts/report.py {mode} --results crosscuts/work/results',
         ],
-        [native, large, *bounds, control],
+        dependencies,
     )
 
 

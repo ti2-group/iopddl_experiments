@@ -1,5 +1,8 @@
 """Small tests of the transformations, seed grid and censored statistics."""
 
+import gzip
+import json
+import subprocess
 import sys
 import unittest
 from itertools import product
@@ -22,11 +25,51 @@ from prepare import (
     signatures,
 )
 from pricing import NODE_PRICES, SCALE, price_and_merge, solve, solver_for
-from report import RESULTS, aggregate, read, references, report, summarize
+from report import RESULTS, collect, aggregate, read, references, report, summarize
 from trial import ARMS, mapping
 
 
 class CrosscutTests(unittest.TestCase):
+    def test_xla_submission(self):
+        result = subprocess.check_output(
+            [sys.executable, Path(__file__).with_name("submit.py"), "--xla-only", "--dry-run"],
+            text=True,
+        ).splitlines()
+        self.assertEqual(len(result), 4)
+        self.assertIn("prepare.slurm", result[0])
+        indices = []
+        for line in result[1:3]:
+            self.assertTrue(line.endswith("trial xla"))
+            array = line.split("--array=")[1].split("%")[0]
+            indices.extend(map(int, array.split(",")))
+        self.assertCountEqual(indices, range(160))
+        self.assertIn("--xla-only", result[-1])
+
+    def test_reuse_rejects_mismatched_graphs_and_old_backend(self):
+        with TemporaryDirectory() as temp, patch("report.WORK", Path(temp)):
+            root = Path(temp)
+            dest = root / "report"
+            inputs = root / "inputs"
+            inputs.mkdir()
+            for pair in PAIRS:
+                (inputs / f"{pair}.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "Graph changes"):
+                collect(dest, reuse=True)
+            graphs = read(RESULTS / "graphs.csv")
+            for pair in PAIRS:
+                manifest = {r["variant"]: {"sha256": r["sha256"]}
+                            for r in graphs if r["pair"] == pair}
+                (inputs / f"{pair}.json").write_text(json.dumps(manifest))
+            with gzip.open(RESULTS / "convergence.jsonl.gz", "rt") as stream:
+                for r in map(json.loads, stream):
+                    if r["solver"] == "xla":
+                        folder = root / "runs/xla" / r["pair"] / r["variant"] / str(r["seed"])
+                        folder.mkdir(parents=True)
+                        (folder / "result.json").write_text(json.dumps(dict(r, origin=0)))
+            with self.assertRaisesRegex(ValueError, "OR-Tools 9.12"):
+                collect(dest, reuse=True)
+            self.assertFalse((dest / "convergence.jsonl.gz").exists())
+
     def test_s10_routes(self):
         routes = {(p, v) for p in PAIRS for v in ("node", "both") if solver_for(p, v) == "toulbar"}
         self.assertEqual(routes, {("DN", "node"), ("IR", "node")})

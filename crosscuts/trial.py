@@ -13,15 +13,15 @@ import subprocess
 from tempfile import TemporaryDirectory
 import time
 
-from prepare import PAIRS, SEEDS, VARIANTS, evaluate
+from prepare import ROOT, PAIRS, SEEDS, VARIANTS, evaluate
 
 HERE = Path(__file__).resolve().parent
 WORK = HERE / "work"
 ARMS = {"iopddl": (*VARIANTS, "none"), "xla": (*VARIANTS, "full")}
-BINARY = {"iopddl": "iopddl", "xla": "seeded_contest"}
+XLA = ROOT / "convergence_and_ablation_experiment/xla"
+BINARY = {"iopddl": "iopddl", "xla": "jax-iopddl-contest"}
 HASH = {
     "iopddl": "586d1c4fc634cbc3235d54c68ad6a74704204aeb8597ecd1fea2d706f72c3d4c",
-    "xla": "d7dac55ee294ede916360686b6d81f69815a80ac5e42ce6c92224a7d2d7fb827",
 }
 
 
@@ -103,11 +103,17 @@ def collect(out):
         record(stamp, vector, "incumbent")
     log = (out / "solver.log").read_text(errors="replace")
     if solver == "xla":
+        version = re.search(r"^OR_TOOLS (9\.12\.\d+)$", log, re.M)
+        if not version or not re.search(r"^Starting CP-SAT solver v9\.12\.", log, re.M):
+            raise ValueError(f"Expected OR-Tools 9.12 in {out}")
+        meta["ortools"] = version[1]
         start = re.search(r"^SOLVE_START_NS (\d+)", log, re.M)
-        expected = f"Solver parameter string: num_workers:8,random_seed:{meta['seed']}"
+        params = re.search(r"^Parameters: (.*)", log, re.M)
         if (
             not start
-            or expected not in log.splitlines()
+            or not params
+            or not re.search(rf"\brandom_seed: {meta['seed']}\b", params[1])
+            or "num_workers: 8" not in params[1]
             or "ENCODING native" not in log.splitlines()
         ):
             raise ValueError(f"Incorrect or missing native XLA parameters in {out}")
@@ -117,6 +123,8 @@ def collect(out):
             response = json.loads(match[1])
             meta["status"] = response["status"]
             if response.get("strategy") is not None:
+                if not events:
+                    raise ValueError(f"Missing incumbent trace in {out}")
                 record(meta["wall_s"], response["strategy"], "return")
     elif (out / "solution.json").exists():
         response = json.loads((out / "solution.json").read_text())
@@ -150,9 +158,10 @@ def execute(solver, task):
     with model.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != manifest["sha256"]:
             raise ValueError("Input hash mismatch")
-    binary = HERE / "bin" / BINARY[solver]
+    binary = XLA / ".venv/bin" / BINARY[solver]
     digest = hashlib.sha256(binary.read_bytes()).hexdigest()
-    if digest != HASH[solver] and not (solver == "xla" and os.getenv("ALLOW_REBUILD") == "1"):
+    checksums = (XLA / "build.sha256").read_text().splitlines()
+    if f"{digest}  .venv/bin/{binary.name}" not in checksums:
         raise ValueError(f"Unexpected {solver} executable")
     out = WORK / "runs" / solver / pair / variant / str(seed)
     out.mkdir(parents=True, exist_ok=False)
@@ -183,7 +192,6 @@ def execute(solver, task):
             env.update(
                 IOPDDL_ENCODING="native",
                 IOPDDL_SEED=str(seed),
-                IOPDDL_TRACE_MAP=str(Path(tmp) / "selectors"),
                 IOPDDL_TRACE_OUT=str(out / "events.txt"),
             )
         else:

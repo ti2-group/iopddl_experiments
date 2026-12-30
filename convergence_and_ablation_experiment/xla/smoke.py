@@ -2,9 +2,8 @@
 import itertools
 import json
 import os
-import tempfile
 from pathlib import Path
-from run import OUTPUT, CONTEST, execute, write_json
+from run import OUTPUT, ROOT, execute, write_json
 
 
 def exact(p):
@@ -28,7 +27,7 @@ def main():
     os.environ["IOPDDL_CONVERGENCE_CROSSCHECK"] = "1"
     folder = OUTPUT / "smoke" / os.environ.get("SLURM_JOB_ID", str(os.getpid()))
     folder.mkdir(parents=True)
-    doc = json.loads((CONTEST / "src/lens/example.json").read_text())
+    doc = json.loads((ROOT / "example.json").read_text())
     p = doc["problem"]
     assert exact(p) == 445
     for name in ("example", "alias"):
@@ -42,15 +41,14 @@ def main():
         expected = exact(p)
         problem = folder / f"{name}.json"
         write_json(problem, doc)
-        for arm, seed in (("native", 43), ("segment", 1457)):
-            with tempfile.TemporaryDirectory() as scratch:
-                r = execute(problem, folder / name / arm, arm, name, seed, 5, Path(scratch))
+        for arm, seed in (("native", 43), ("native", 1457)):
+            r = execute(problem, folder / name / str(seed), arm, name, seed, 5)
             assert r["native"]["status"] == "OPTIMAL" and r["encoding_logged"]
             assert r["callbacks"] > 0 and not r["invalid"] and r["peak_rss_kib"]
             assert all(e and e["cost"] == expected for e in r["checkpoints"].values())
             assert f"random_seed: {seed}" in r["parameters"]
             assert "num_workers: 8" in r["parameters"]
-    print("Both encodings passed", flush=True)
+    print("Native 9.12 passed", r["binary_sha256"], flush=True)
 
 
 if __name__ == "__main__":

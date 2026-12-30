@@ -6,13 +6,14 @@ import csv
 from decimal import Decimal
 import gzip
 import json
+import shutil
 from math import inf, isfinite
 from pathlib import Path
 from statistics import median
 
 from prepare import CONFIG, PAIRS, PLANS, ROOT, SEEDS
 from pricing import solver_for
-from trial import ARMS, HERE, WORK, mapping
+from trial import HASH, ARMS, HERE, WORK, mapping
 
 RESULTS = HERE / "results"
 MATCHES = ("node", "both")
@@ -50,15 +51,27 @@ def references():
     return refs
 
 
-def collect(dest):
+def collect(dest, reuse=False):
     """Keep the original event times and exact costs without repeating full vectors."""
+    if dest.resolve() == RESULTS.resolve():
+        raise ValueError("Collect fresh runs into a separate --results directory")
     dest.mkdir(parents=True, exist_ok=True)
     models = {}
     for pair in PAIRS:
         for variant, stats in json.loads((WORK / "inputs" / f"{pair}.json").read_text()).items():
             models[pair, variant] = dict(pair=pair, variant=variant, **stats)
     records = []
-    for solver in ARMS:
+    if reuse:
+        archived = {(r["pair"], r["variant"]): r["sha256"] for r in read(RESULTS / "graphs.csv")}
+        if archived != {k: v["sha256"] for k, v in models.items()}:
+            raise ValueError("Graph changes prevent reuse of the archived bounds and IOPDDL trials")
+        with gzip.open(RESULTS / "convergence.jsonl.gz", "rt") as stream:
+            records = [r for r in map(json.loads, stream) if r["solver"] == "iopddl"]
+        for r in records:
+            if (r["model_sha256"] != archived[r["pair"], r["variant"]]
+                    or r["binary_sha256"] != HASH["iopddl"] or r["exit_code"]):
+                raise ValueError("Unexpected archived IOPDDL trial")
+    for solver in (("xla",) if reuse else ARMS):
         for task in range(160):
             pair, variant, seed = mapping(solver, task)
             folder = WORK / "runs" / solver / pair / variant / str(seed)
@@ -80,6 +93,22 @@ def collect(dest):
                 raise ValueError(f"Wrong trial budget in {folder}")
             rec.pop("origin")
             records.append(rec)
+    xla = [r for r in records if r["solver"] == "xla"]
+    if len({r["binary_sha256"] for r in xla}) != 1 or any(
+        not r.get("ortools", "").startswith("9.12.") for r in xla
+    ):
+        raise ValueError("Expected one OR-Tools 9.12 executable")
+    write(dest / "graphs.csv", list(models.values()))
+    events = "".join(json.dumps(r, separators=(",", ":")) + "\n" for r in records)
+    (dest / "convergence.jsonl.gz").write_bytes(gzip.compress(events.encode(), mtime=0))
+    if reuse:
+        for name in ("bounds.csv", "bound_history.csv"):
+            shutil.copyfile(RESULTS / name, dest / name)
+        return
+    collect_bounds(dest)
+
+
+def collect_bounds(dest):
     bounds, traces = [], []
     for pair in PAIRS:
         for variant in MATCHES:
@@ -101,11 +130,8 @@ def collect(dest):
             if last != result["lower"] or result["best_s"] != history[-1]["seconds"]:
                 raise ValueError(f"Inconsistent checkpoints in {folder}")
             bounds.append(result)
-    write(dest / "graphs.csv", list(models.values()))
     write(dest / "bounds.csv", bounds)
     write(dest / "bound_history.csv", traces)
-    events = "".join(json.dumps(r, separators=(",", ":")) + "\n" for r in records)
-    (dest / "convergence.jsonl.gz").write_bytes(gzip.compress(events.encode(), mtime=0))
 
 
 def summarize(record, target):
@@ -337,9 +363,10 @@ def report(dest):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xla-only", action="store_true", help="Reuse archived IOPDDL runs and bounds")
     parser.add_argument("--collect", action="store_true", help="Export fresh work files first")
     parser.add_argument("--results", type=Path, default=RESULTS)
     args = parser.parse_args()
-    if args.collect:
-        collect(args.results)
+    if args.collect or args.xla_only:
+        collect(args.results, args.xla_only)
     report(args.results)
