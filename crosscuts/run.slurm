@@ -6,5 +6,5 @@
 set -euo pipefail
 ulimit -c 0
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
-exec srun -c "$SLURM_CPUS_PER_TASK" --cpu-bind=cores "${PYTHON:-.venv/bin/python}" -B \
+exec srun --mem=0 -c "$SLURM_CPUS_PER_TASK" --cpu-bind=cores "${PYTHON:-.venv/bin/python}" -B \
   "crosscuts/${1:?}.py" "${@:2}" "$SLURM_ARRAY_TASK_ID"
