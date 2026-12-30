@@ -171,7 +171,7 @@ def main():
     start.add_argument("--gpu-4-node")
     start.add_argument("--gpu-8-node")
     start.add_argument("--replay-mesh", choices=REPLAY_MESHES, action="append",
-                       help="GPU mesh to replay on Ara. Repeat to select both (default: both when applicable)")
+                       help="GPU mesh to replay on the cluster. Repeat to select both (default: both when applicable)")
     start.add_argument("--cpu-partition", default="b_standard")
     start.add_argument("--cpu-memory", default="112G",
                        help="Memory per CPU export or solve (default: %(default)s)")

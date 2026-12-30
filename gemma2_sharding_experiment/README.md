@@ -6,10 +6,10 @@ checkpoint and the saved calibration for each mesh.
 
 | Mesh | Placement | SFT | Inference prompt lengths | Solver cap per GPU | Replay cap per GPU |
 |---|---|---|---|---:|---:|
-| 1 | One RTX A6000, rubrecht | — | 512 and 8,160, baseline | — | 51,527,024,640 bytes |
-| 2 | Two RTX A6000s, rubrecht | Yes | 512 and 8,160 | 43 GiB | 51,527,024,640 bytes |
-| 1 × 4 | Four V100-SXM2-16GB GPUs, Ara node292 | Yes | 512 | 14 GiB | 14 GiB |
-| 2 × 4 | Eight V100-SXM2-16GB GPUs, Ara node290 | Yes | 512 and 8,160 | 14 GiB | 14 GiB |
+| 1 | One RTX A6000 | — | 512 and 8,160, baseline | — | 51,527,024,640 bytes |
+| 2 | Two RTX A6000s | Yes | 512 and 8,160 | 43 GiB | 51,527,024,640 bytes |
+| 1 × 4 | Four V100-SXM2-16GB GPUs, node292 | Yes | 512 | 14 GiB | 14 GiB |
+| 2 × 4 | Eight V100-SXM2-16GB GPUs, node290 | Yes | 512 and 8,160 | 14 GiB | 14 GiB |
 
 SFT is one BF16, rank-16 LoRA AdamW update using two microbatches of two
 128-token sequences. Inference times one dense prefill followed by greedy
@@ -46,7 +46,7 @@ uv run --script gemma2_sharding_experiment/prepare_gemma.py "$MODEL"
 
 The script verifies the configuration and all shards against [`checkpoint.sha256`](checkpoint.sha256). It checks the index after sorting JSON keys because the original exporter used unordered sets. The manifest retains the original byte digest for archival comparisons. For an existing checkpoint, run [`python3.12 gemma2_sharding_experiment/prepare_gemma.py --check "$MODEL"`](prepare_gemma.py). Report any mismatch separately before comparing timings.
 
-The [recorded trials](results/gemma.csv) combine two-GPU measurements from rubrecht and four-GPU measurements from Ara. The eight-GPU rows contain search results only. [collect_gemma.py](collect_gemma.py) combines analyzer exports and checks matching assignments. The [additional two-device SFT searches](results/gemma-sft2-extended.csv) have no matching measurements.
+The [recorded trials](results/gemma.csv) combine measurements from two RTX A6000s on a separate server (`a6000-server` in `replay_host`) and four V100s on the GPU cluster. The eight-GPU rows contain search results only. [collect_gemma.py](collect_gemma.py) combines analyzer exports and checks matching assignments. The [additional two-device SFT searches](results/gemma-sft2-extended.csv) have no matching measurements.
 
 ## Set up the environment
 
@@ -80,7 +80,8 @@ to the three listed placements.
 ## Schedule the solves and GPU measurements
 
 On the submission host, load the site modules before submitting if the
-environment needs them. Use paths that the workers can read.
+environment needs them. Use paths that the workers can read. Replace
+the example node names and partition names with those used by your cluster.
 
 ```bash
 cd gemma2_sharding_experiment
@@ -104,7 +105,7 @@ in exclusive allocations on the selected GPU nodes. Each waits for the
 short-solves array and any longer solve arrays for its mesh.
 
 If SFT is already complete, use a fresh run directory and select the two
-inference workloads. To replay only the four-GPU inference cases on Ara,
+inference workloads. To replay only the four-GPU inference cases on the cluster,
 also select mesh 4:
 
 ```bash
@@ -134,10 +135,10 @@ run directories and limit the submission to the affected meshes and CP-SAT:
   --workload sft --mesh 2 --solver cp_sat
 ```
 
-The eight-GPU command queues 40 solves and their replays on Ara. The
-two-GPU command queues 20 solves. Replay those separately on rubrecht
+The eight-GPU command queues 40 solves and their replays on the cluster. The
+two-GPU command queues 20 solves. Replay those on the two-GPU server
 with `--workload sft --solver cp_sat`. A GPU node argument is required for
-each selected Ara replay mesh with cases. Omitting the selectors runs
+each selected replay mesh with cases on the cluster. Omitting the selectors runs
 the full matrix.
 
 Existing jobs also count toward the site's 100-task limit. If an array
@@ -154,13 +155,13 @@ runtime setup.
 
 ## Replay two GPUs on a separate host
 
-Once the CPU solves finish, run the following from the two-GPU host. The
-SSH alias in `--from-run` identifies the machine where the solves wrote their
-results.
+Once the CPU solves finish, run the following from the two-GPU host. Replace
+`cluster-login` in the commands below with the SSH alias of a host that can
+access the shared run directory.
 
 ```bash
 /path/to/venv/bin/python measure.py --mesh 2 \
-  --from-run ara:/shared/gemma-run --run /local/gemma-run \
+  --from-run cluster-login:/shared/gemma-run --run /local/gemma-run \
   --checkpoint /local/gemma-2-27b-bnb-int8
 ```
 
@@ -175,7 +176,7 @@ Add `--workload sft`, `--workload inference-short`, or
 
 ## One-GPU inference baseline
 
-On rubrecht, use one RTX A6000 and the same checkpoint to measure both prompts:
+On the same server, use one RTX A6000 and the same checkpoint to measure both prompts:
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 /path/to/venv/bin/python measure.py --mesh 1 \
@@ -204,8 +205,8 @@ outputs from the local host:
 ```bash
 rsync -a --prune-empty-dirs --include='*/' --include='replay.json' \
   --include='replay-*/***' --exclude='*' \
-  /local/gemma-run/2/ ara:/shared/gemma-run/2/
-rsync -a /local/gemma-run/1/ ara:/shared/gemma-run/1/
+  /local/gemma-run/2/ cluster-login:/shared/gemma-run/2/
+rsync -a /local/gemma-run/1/ cluster-login:/shared/gemma-run/1/
 ```
 
 The analyzer emits explicit rows for pending trials, missing plans, memory failures, and completed replays.

@@ -70,13 +70,13 @@ See [`lagrange_baseline_experiment/README.md`](lagrange_baseline_experiment/READ
 [Reproduction instructions](convergence_and_ablation_experiment/README.md) · [Competitor trials](convergence_and_ablation_experiment/data/competitor_trials.csv) · [OpenXLA trials](convergence_and_ablation_experiment/data/xla_trials.csv)
 
 This directory contains the convergence and ablation experiments and the
-Draco runs for the four competitor implementations and both OpenXLA variants.
+CPU cluster runs for the four competitor implementations and both OpenXLA variants.
 
 ### Gemma 2 27B sharding and GPU replay
 
 The [Gemma 2 experiment](gemma2_sharding_experiment/README.md) compares
 IOPDDL and native XLA CP-SAT for SFT and inference across three GPU meshes,
-with ten seeds per solver and crosscut setting and a one-GPU inference baseline. It includes Ara Slurm jobs and CSV analysis.
+with ten seeds per solver and crosscut setting and a one-GPU inference baseline. It includes Slurm job scripts and CSV analysis.
 
 ### Crosscut analysis
 
@@ -139,7 +139,7 @@ with the same `--output` directory to collect the logs into `bounds.csv`.
   `convergence_and_ablation_experiment/s{plan_seed}/{instance}_solver.out`.
   It verifies both digests, recomputes the original integer cost and checks
   peak memory. Keep those committed logs intact. The starting vector is the
-  cheapest validated in-budget solution from ten Draco runs, with ties
+  cheapest validated in-budget solution from ten CPU runs, with ties
   broken by the smallest seed.
 * `prices` holds the sparse fixed-point multipliers as pairs of interval
   index and nonnegative weight with denominator 2^48. Missing prices are zero.
@@ -173,10 +173,10 @@ The logs record the initial upper bound, successive dual improvements and
 the final result. `seed` identifies the starting plan. Solver seeds are
 separate. Parallel search and wall-clock limits can cause variation.
 
-The published runs used Intel Xeon Platinum 8360Y CPUs on Draco. Peak RSS
+The published runs used Intel Xeon Platinum 8360Y CPUs. Peak RSS
 is in MiB. `slurm` denotes the original job step's sampled MaxRSS. Slurm
 missed six short runs (A, B, C, G, M and P). Their `replay` values come
-from separate Draco runs using the released driver. Their bound and timing
+from separate runs on the same CPU cluster using the released driver. Their bound and timing
 columns still refer to the original jobs. New runs measure peak process
 RSS with `getrusage`.
 

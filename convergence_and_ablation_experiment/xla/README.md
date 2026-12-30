@@ -1,4 +1,4 @@
-# Native OpenXLA on Draco
+# Native OpenXLA on a CPU cluster
 
 ## Run the OR-Tools 9.12 comparison
 
