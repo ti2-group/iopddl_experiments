@@ -177,11 +177,13 @@ The request-based JAX solver used by Gemma stays separate.
 
 Use Linux x86-64, CPython 3.12, uv, Slurm, zstd, GNU time and timeout.
 From a fresh checkout, use the original [benchmarks](../README.md) and
-run from the repository root. Skip the wheel installation if the A–Y
-comparison already installed it.
+run from the repository root. Setup checks the shared CPU environment or
+installs the [locked release](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.10)
+if needed. See [the solver source](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.10)
+for the driver and bounds extension.
 
 ```bash
-bash crosscuts/setup.sh /path/to/jax_iopddl-0.1.0rc10-cp312-cp312-manylinux_2_28_x86_64.whl
+bash crosscuts/setup.sh
 .venv-cpu/bin/python crosscuts/test_crosscuts.py
 .venv-cpu/bin/python crosscuts/submit.py --benchmarks ../benchmarks --xla-only --dry-run
 .venv-cpu/bin/python crosscuts/submit.py --benchmarks ../benchmarks --xla-only

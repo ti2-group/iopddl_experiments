@@ -4,7 +4,6 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
-import sys
 
 from prepare import PAIRS, ROOT, SEEDS
 from pricing import solver_for
@@ -18,7 +17,7 @@ def main():
     parser.add_argument("--xla-only", action="store_true", help="Reuse archived IOPDDL runs and bounds")
     args = parser.parse_args()
     os.chdir(ROOT)
-    os.environ.update(PYTHON=sys.executable, IOPDDL_BENCHMARK_DIR=str(args.benchmarks.resolve()))
+    os.environ.update(PYTHON=str(ROOT / ".venv-cpu/bin/python"), IOPDDL_BENCHMARK_DIR=str(args.benchmarks.resolve()))
     log = WORK / "logs"
     if not args.dry_run:
         if (WORK / "runs").exists() or (WORK / "bounds").exists():
