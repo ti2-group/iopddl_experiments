@@ -86,7 +86,7 @@ python3.12 -B report.py
   available. `within_one_percent` counts solutions at most 1.01 times the
   historical node-penalty median from [`xla_reference.csv`](../data/xla_reference.csv),
   which retains the S6 reference for the other instances and uses the
-  [12-second node median for W](../../lagrange_baseline_experiment/results/W_trials.csv).
+  [12-second node median for W](../../lagrange_baseline_experiment/results/per_instance.csv).
   Only the reference and the resulting comparisons change. The XLA
   observations are unchanged. `lower_bound` and `lower_bound_solver` come from the
   one-hour CP-SAT and Toulbar2 runs in [`lower_bounds/bounds.csv`](../../lower_bounds/bounds.csv).

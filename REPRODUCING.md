@@ -36,22 +36,13 @@ The generated tables, figures and LaTeX rows are in `paper-results/`.
 
 ## Where the measurements come from
 
-- [Paired solver runs](lagrange_baseline_experiment/results/exclusive/) cover both methods, 25 instances and ten seeds. All use a 12-second initial inner budget. The 480 non-W trials ran on dedicated Draco nodes. For W we use the [20 matched trials](lagrange_baseline_experiment/results/W_trials.csv) from the same binary on shared Draco nodes. Each W trial used eight CPUs, 32 GiB and 300 seconds overall. The directory name `exclusive` is retained for compatibility. The convergence curves use rounds observed for all ten seeds and 95% bootstrap intervals (1,000 resamples, seed 1). The [Crosscut analysis](crosscuts/README.md) reports its original reference values. To obtain Tables 2 and 3, `reproduce.py` recomputes ratios and time to target using the paired runs.
+- [Paired solver runs](lagrange_baseline_experiment/results/exclusive/) cover both methods, 25 instances and ten seeds. All use a 12-second initial inner budget. The 480 non-W trials ran on dedicated Draco nodes. For W we use the 20 matched rows in [the shared run table](lagrange_baseline_experiment/results/exclusive/draco-runs.csv) from the same binary on shared Draco nodes. Each W trial used eight CPUs, 32 GiB and 300 seconds overall. The directory name `exclusive` is retained for compatibility. The convergence curves use rounds observed for all ten seeds and 95% bootstrap intervals (1,000 resamples, seed 1). The [Crosscut analysis](crosscuts/README.md) reports its original reference values. To obtain Tables 2 and 3, `reproduce.py` recomputes ratios and time to target using the paired runs.
 - [Contest and XLA trials](convergence_and_ablation_experiment/data/) include both native and segment-tree XLA. Use the corrected Morozov trials for N, R, T, U and X. Figures 9, 11 and 13 use separate convergence logs. We reran W with the published rc11 wheel to record full assignments and greedy passes. Other instances keep their earlier traces. Use `reproduce.py --tex` to recreate the [ablation figures](convergence_and_ablation_experiment/original-plots/). The [K and S assignments](convergence_and_ablation_experiment/data/greedy-witnesses.json) are separate checks.
 - [Gemma trials](gemma2_sharding_experiment/results/) include failed replays and missing plans. The additional two-device SFT searches have no matching replay measurements. Multiple cutoffs within a search are correlated.
 
-To regenerate the matched W inputs from the published logs, run the following
-commands from the repository root. The collector reads each worker trace
-directly and retains the other 480 runs. These files are distinct from the
-separate node/global measurements.
-
-~~~bash
-python lagrange_baseline_experiment/summarize.py
-python lagrange_baseline_experiment/collect_draco.py
-for name in runs rounds incumbents; do
-  diff "lagrange_baseline_experiment/results/exclusive/draco-$name.csv" "draco-results/draco-$name.csv"
-done
-~~~
+Run `python lagrange_baseline_experiment/summarize.py` to verify the
+shared-node summaries against the published per-run table. The paper
+analysis reads the paired run, incumbent and round CSVs directly.
 
 ## Run new experiments
 

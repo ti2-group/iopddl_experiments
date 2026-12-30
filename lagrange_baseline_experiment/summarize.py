@@ -36,81 +36,73 @@ def integer(value, default=-1):
     except (TypeError, ValueError):
         return default
 
-# Only W has full logs in the published comparison. Keep the other
-# published rows when refreshing the archive, never when collecting work/.
-frozen = {}
-if DATA == ROOT:
+def read_archive():
     with (RESULTS / "per_run.csv").open(newline="") as stream:
-        for record in csv.DictReader(stream):
-            if record["instance"] != "W":
-                for field in ("exit_code", "seed", "has_valid_incumbent", "trace_events"):
-                    record[field] = int(record[field])
-                for field in ("final_feasible_cost", "time_to_final_s"):
-                    record[field] = float(record[field])
-                frozen[record["config"], record["instance"], record["seed"]] = record
+        rows = list(csv.DictReader(stream))
+    for row in rows:
+        for field in ("exit_code", "seed", "has_valid_incumbent", "trace_events"):
+            row[field] = int(row[field])
+        for field in ("final_feasible_cost", "time_to_final_s"):
+            row[field] = float(row[field])
+    keys = {(r["config"], r["instance"], r["seed"]) for r in rows}
+    expected = {(c, i, seed) for c in configs for i in instances for seed in seeds}
+    if keys != expected or len(rows) != len(expected):
+        raise ValueError("Incomplete or duplicated published runs")
+    return rows
 
-runs = []
-w_trials = []
-for config in configs:
-    for instance in instances:
-        for seed in seeds:
-            if DATA == ROOT and instance != "W":
-                runs.append(frozen[config, instance, seed])
-                continue
-            rel_log = Path("raw") / config / instance / f"seed-{seed}.log"
-            log = DATA / rel_log
-            status_file = DATA / "status" / config / instance / f"seed-{seed}.status"
-            status = fields(status_file.read_text(errors="replace").replace("\n", " ")) if status_file.exists() else {}
-            exit_code = integer(status.get("exit_code"))
-            improvements = []
-            trace_count = 0
-            if log.exists():
-                for line in log.read_text(errors="replace").splitlines():
-                    match = cost_re.match(line)
-                    if match:
-                        improvements.append((number(match.group(1)), number(match.group(2))))
-                    if line.startswith(trace_prefix):
-                        trace_count += 1
-            valid_improvements = [(cost, time) for cost, time in improvements if math.isfinite(cost) and cost < 1e20]
-            best = min(valid_improvements, default=(math.nan, math.nan), key=lambda item: item[0])
-            if DATA == ROOT:
-                with log.open() as stream:
-                    header = stream.readline()
-                if (f"method={config} seed={seed} initial_timeout=12 total_timeout=300 " not in header
-                        or exit_code or not valid_improvements or best[1] > 300):
-                    raise ValueError(f"Invalid W trial: {log}")
-                w_trials.append(dict(method=config, seed=seed, initial_timeout=12, budget_s=300,
-                                     first_s=valid_improvements[0][1], final_cost=int(best[0]),
-                                     time_to_final_s=best[1], trace_events=trace_count, log=str(rel_log)))
-            runs.append({
-                "config": config, "instance": instance, "seed": seed,
-                "exit_code": exit_code,
-                "final_feasible_cost": best[0],
-                "time_to_final_s": best[1],
-                "has_valid_incumbent": int(math.isfinite(best[0])),
-                "trace_events": trace_count,
-                "log": str(rel_log),
-            })
+
+if DATA == ROOT:
+    runs = read_archive()
+else:
+    runs = []
+    for config in configs:
+        for instance in instances:
+            for seed in seeds:
+                rel_log = Path("raw") / config / instance / f"seed-{seed}.log"
+                log = DATA / rel_log
+                status_file = DATA / "status" / config / instance / f"seed-{seed}.status"
+                status = fields(status_file.read_text(errors="replace").replace("\n", " ")) if status_file.exists() else {}
+                exit_code = integer(status.get("exit_code"))
+                improvements = []
+                trace_count = 0
+                if log.exists():
+                    for line in log.read_text(errors="replace").splitlines():
+                        match = cost_re.match(line)
+                        if match:
+                            improvements.append((number(match.group(1)), number(match.group(2))))
+                        if line.startswith(trace_prefix):
+                            trace_count += 1
+                valid_improvements = [(cost, time) for cost, time in improvements if math.isfinite(cost) and cost < 1e20]
+                best = min(valid_improvements, default=(math.nan, math.nan), key=lambda item: item[0])
+                runs.append({
+                    "config": config, "instance": instance, "seed": seed,
+                    "exit_code": exit_code,
+                    "final_feasible_cost": best[0],
+                    "time_to_final_s": best[1],
+                    "has_valid_incumbent": int(math.isfinite(best[0])),
+                    "trace_events": trace_count,
+                    "log": str(rel_log),
+                })
 
 def write_csv(path, rows, columns):
-    if DATA == ROOT and path.name in ("per_instance.csv", "bundle_vs_node.csv"):
-        # Retain the published rounding of the 24 unaffected instances.
+    if DATA == ROOT:
+        # Check the published tables without rewriting platform-specific rounding.
         with path.open(newline="") as stream:
-            old = list(csv.DictReader(stream))
-        for i, (new, prior) in enumerate(zip(rows, old, strict=True)):
-            if (prior.get("config"), prior["instance"]) != (new.get("config"), new["instance"]):
-                raise ValueError(f"Unexpected row order in {path}")
-            if prior["instance"] != "W":
-                rows[i] = prior
+            for i, (saved, row) in enumerate(zip(csv.DictReader(stream), rows, strict=True), 2):
+                for field in columns:
+                    value = row[field]
+                    if isinstance(value, float) and math.isclose(value, float(saved[field]), rel_tol=1e-14):
+                        continue
+                    if str(value) != saved[field]:
+                        raise ValueError(f"{path}:{i} mismatch in {field}")
+        return
     with path.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
 
-if w_trials:
-    write_csv(RESULTS / "W_trials.csv", w_trials, list(w_trials[0]))
-run_columns = list(runs[0])
-write_csv(RESULTS / "per_run.csv", runs, run_columns)
+if DATA != ROOT:
+    write_csv(RESULTS / "per_run.csv", runs, list(runs[0]))
 
 per_instance = []
 grouped = defaultdict(list)
@@ -152,11 +144,13 @@ write_csv(RESULTS / "bundle_vs_node.csv", ratios, list(ratios[0]))
 
 expected = len(configs) * len(instances) * len(seeds)
 valid = sum(row["has_valid_incumbent"] for row in runs)
-observed = sum((DATA / row["log"]).exists() for row in runs
-               if DATA != ROOT or row["instance"] == "W")
+if DATA == ROOT:
+    print(f"Verified published summaries for {len(runs)} runs")
+    raise SystemExit(0)
+observed = sum((DATA / row["log"]).exists() for row in runs)
 failed = sum(row["exit_code"] not in (-1, 0, 124, 143) for row in runs)
 summary = (
-    f"expected_runs={expected}\nfrozen_rows={len(frozen)}\nobserved_logs={observed}\nmissing_runs={expected - observed - len(frozen)}\n"
+    f"expected_runs={expected}\nobserved_logs={observed}\nmissing_runs={expected - observed}\n"
     f"valid_runs={valid}\nfailed_runs={failed}\n"
 )
 print(summary, end="")

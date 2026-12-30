@@ -54,11 +54,6 @@ assert (
 )
 assert records.time.between(0, records.instance.map(budget)).all()
 assert (records.cost < 10**18).all()
-w = pd.read_csv(lag / "results/W_trials.csv")
-assert len(w) == 20 and w.initial_timeout.eq(12).all() and w.budget_s.eq(300).all()
-for r in w.itertuples():
-    row = reference.query('instance == "W" and config == @r.method and seed == @r.seed')
-    assert len(row) == 1 and row.iloc[0].final_feasible_cost == r.final_cost
 
 
 def best(method):

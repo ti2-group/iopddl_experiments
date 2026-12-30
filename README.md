@@ -38,11 +38,11 @@ install LaTeX.
 ## Experiments
 
 Every IOPDDL run starts with a 12-second inner budget. The solver can
-extend an active search in five-second slices. W retains its 300-second
-total budget. Its [paired comparison](lagrange_baseline_experiment/results/W_trials.csv)
-and [node/global ablation](convergence_and_ablation_experiment/data/W_convergence.csv)
-are separate measurements. The latter supplies the verified W starting plan
-for the lower-bound calculation.
+extend an active search in five-second slices. The [paired node/bundle
+comparison](lagrange_baseline_experiment/results/per_run.csv) and
+[node/global ablation](convergence_and_ablation_experiment/README.md)
+are separate measurements. The latter supplies the verified starting
+plans for the lower-bound calculations.
 
 The organizers' competition results are in `iopddl_final_results.csv`.
 After activating the CPU environment, download and unpack
