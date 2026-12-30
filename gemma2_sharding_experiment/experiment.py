@@ -79,7 +79,7 @@ def optimizer_for(mesh, arm="untied"):
                         crosscuts="exact" if arm == "exact" else False, refine="never")
 
 
-def configure_runtime(mesh, *, replay=False, scheduler="default"):
+def configure_runtime(mesh, *, replay=False):
     """Match the recorded CUDA runtime before JAX initializes a backend."""
     env = {"OMP_NUM_THREADS": "8", "OPENBLAS_NUM_THREADS": "1",
            "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}
@@ -106,8 +106,6 @@ def configure_runtime(mesh, *, replay=False, scheduler="default"):
     if mesh in ("4", "8"):
         flags.extend(("--xla_gpu_execution_terminate_timeout=120s",
                       "--xla_gpu_enable_nccl_comm_splitting=false"))
-    if scheduler == "lhs":
-        flags.append("--xla_gpu_enable_latency_hiding_scheduler=true")
     os.environ.pop("XLA_PYTHON_CLIENT_MEM_FRACTION", None)
     if flags or os.environ.get("XLA_FLAGS"):
         env["XLA_FLAGS"] = " ".join(filter(None, (os.environ.get("XLA_FLAGS"), *flags)))

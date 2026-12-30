@@ -189,8 +189,9 @@ It writes to `1/inference-short/baseline/` and
 `--workload inference-long` to run a single prompt.
 
 Replay verifies the regenerated graph and saved assignment, including hard
-pairs and live-node memory. A compiled guard or allocator failure permits
-one latency-hiding retry. SFT uses two warmups and five synchronized steps
+pairs and live-node memory. If the compiled plan exceeds the memory cap or
+allocation fails, replay records a memory failure and moves to the next plan.
+SFT uses two warmups and five synchronized steps
 from identical state and checks the loss, gradient norm, and all 322 adapter
 B matrices. Inference uses three warmups and five synchronized requests and
 checks the generated token IDs for range and consistency across repeats.

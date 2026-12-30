@@ -74,7 +74,7 @@ def time_workload(work, executable, workload):
 
 
 def gpu_step(args):
-    settings = configure_runtime(args.mesh, replay=True, scheduler=args.scheduler)
+    settings = configure_runtime(args.mesh, replay=True)
     import jax
     from gemma import workload_for
 
@@ -116,7 +116,7 @@ def gpu_step(args):
         raise MemoryError(f"compiled peak {peak} exceeds budget {cap}")
     timing = time_workload(work, executable, args.workload)
     save(args.output / "timing.json", timing | {
-        "scheduler": args.scheduler, "devices": [str(d) for d in devices],
+        "scheduler": "default", "devices": [str(d) for d in devices],
     })
 
 
@@ -129,26 +129,23 @@ def measure_slot(args, slot, *, batch=None, assignment=None):
     hardware = ["nvidia-smi", "--query-gpu=index,name,uuid,pci.bus_id,driver_version", "--format=csv"]
     (attempt_root / "hardware.csv").write_bytes(subprocess.check_output(hardware))
     (attempt_root / "topology.txt").write_bytes(subprocess.check_output(["nvidia-smi", "topo", "-m"]))
-    attempts = []
-    for scheduler in ("default", "lhs"):
-        output = attempt_root / scheduler
-        cmd = [sys.executable, __file__, "--step", "--mesh", args.mesh,
-               "--workload", args.workload, "--checkpoint", str(args.checkpoint),
-               "--output", str(output), "--scheduler", scheduler]
-        if assignment is not None:
-            cmd.extend(["--batch", str(batch), "--assignment", str(assignment)])
-        log = attempt_root / (scheduler + ".log")
-        with log.open("wb") as stream:
-            result = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT)
-        memory_failed = result.returncode and any(
-            phrase in log.read_text(errors="replace").lower() for phrase in MEMORY_ERRORS
-        )
-        attempts.append({"scheduler": scheduler, "exit_code": result.returncode,
-                         "memory_failure": bool(memory_failed), "path": str(output.relative_to(slot))})
-        if result.returncode == 0 or not memory_failed:
-            break
+    output = attempt_root / "default"
+    cmd = [sys.executable, __file__, "--step", "--mesh", args.mesh,
+           "--workload", args.workload, "--checkpoint", str(args.checkpoint),
+           "--output", str(output)]
+    if assignment is not None:
+        cmd.extend(["--batch", str(batch), "--assignment", str(assignment)])
+    log = attempt_root / "default.log"
+    with log.open("wb") as stream:
+        result = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT)
+    memory_failed = False
+    if result.returncode:
+        message = log.read_text(errors="replace").lower()
+        memory_failed = any(phrase in message for phrase in MEMORY_ERRORS)
     status = "measured" if result.returncode == 0 else "memory_failure" if memory_failed else "failed"
-    save(slot / "replay.json", {"status": status, "attempts": attempts,
+    attempt = {"scheduler": "default", "exit_code": result.returncode,
+               "memory_failure": memory_failed, "path": str(output.relative_to(slot))}
+    save(slot / "replay.json", {"status": status, "attempts": [attempt],
                                 "host": socket.gethostname(), "slurm_job_id": os.environ.get("SLURM_JOB_ID")})
     return result.returncode == 0
 
@@ -248,7 +245,6 @@ def main():
     parser.add_argument("--output", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--batch", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--assignment", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--scheduler", choices=("default", "lhs"), help=argparse.SUPPRESS)
     args = parser.parse_args()
     for name, value in vars(args).items():
         if isinstance(value, Path):
