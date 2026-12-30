@@ -43,7 +43,7 @@ def matrix(rows, field, seed="seed"):
     return m.loc[letters, seeds]
 
 
-# Match both methods by seed on dedicated nodes.
+# Match by seed. The W pairs come from the separate 12-second sweep.
 study = lag / "results/exclusive"
 records = pd.read_csv(study / "draco-incumbents.csv")
 reference = pd.read_csv(study / "draco-runs.csv")
@@ -54,6 +54,11 @@ assert (
 )
 assert records.time.between(0, records.instance.map(budget)).all()
 assert (records.cost < 10**18).all()
+w = pd.read_csv(lag / "results/W_trials.csv")
+assert len(w) == 20 and w.initial_timeout.eq(12).all() and w.budget_s.eq(300).all()
+for r in w.itertuples():
+    row = reference.query('instance == "W" and config == @r.method and seed == @r.seed')
+    assert len(row) == 1 and row.iloc[0].final_feasible_cost == r.final_cost
 
 
 def best(method):
@@ -168,9 +173,9 @@ def style(scale):
         )
 
 
-def save(grid, name):
+def save(grid, name, padding=0):
     grid.figure.savefig(
-        out / (name + ".pdf"), bbox_inches="tight", pad_inches=0, metadata={"CreationDate": None}
+        out / (name + ".pdf"), bbox_inches="tight", pad_inches=padding, metadata={"CreationDate": None}
     )
     plt.close(grid.figure)
 
@@ -376,9 +381,8 @@ with (out / "gpu-rows.tex").open("w") as f:
                     print(" & ".join(cells) + r" \\", file=f)
 
 
-# The global control and per-pass refinements were recorded with the
-# earlier campaign. Keep their reference costs separate from the release.
-def original_ablation_checks():
+# Node/global sweeps and the paired node/bundle study have distinct runs.
+def ablation_checks():
     def inner(name):
         frame = pd.read_json(exp / name)
         return frame[(frame.method != "greedy") & frame.instance.isin(sft)]
@@ -391,7 +395,24 @@ def original_ablation_checks():
     ratios = pd.DataFrame({"first": first, "last": last}).div(ref, level="instance", axis=0)
     assert ratios.notna().all().all() and len(ratios) == 220
     ratios.to_csv(out / "global-ablation.csv")
-    print("Original mean global / node ratios", ratios.groupby("instance").mean().loc[list("KUY")])
+    print("Mean global / node ratios", ratios.groupby("instance").mean().loc[list("KUY")])
+    style(1.2)
+    bars = (ratios - 1).reset_index().melt(
+        id_vars=keys, var_name="Iteration", value_name="excess"
+    )
+    bars["Iteration"] = bars.Iteration.str.capitalize()
+    grid = sns.catplot(
+        data=bars, x="instance", y="excess", hue="Iteration", order=sft,
+        kind="bar", height=1.7, aspect=2.2, seed=1, n_boot=1000, errorbar=("ci", 95),
+        legend_out=False,
+    )
+    grid.ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v+1:g}"))
+    grid.set_axis_labels("Instance", "Global / Node Cost")
+    grid.ax.set_yticks([0, 0.5, 1, 1.5])
+    grid.ax.legend(title="Iteration", loc="upper left", bbox_to_anchor=(0.035, 1.0))
+    grid.figure.subplots_adjust(left=0, right=1, top=1, bottom=0)
+    save(grid, "global_ablation", padding=0.025)
+
     passes = pd.read_json(exp / "ablation.json")
     passes = passes[passes.instance.isin(sft)].copy()
     passes["time_bin"] = passes.groupby(["instance", "iteration"]).time.transform("mean")
@@ -399,12 +420,38 @@ def original_ablation_checks():
     rows["saving_percent"] = 100 * (1 - rows.after_greedy / rows.before_greedy)
     rows.to_csv(out / "greedy-ablation.csv", index=False)
     print(
-        "Original mean greedy seconds",
+        "Mean greedy seconds",
         rows.groupby("instance").greedy_time.mean().round(3).to_dict(),
     )
 
+    assert set(rows.instance) == set(sft)
+    assert rows.before_greedy.ge(rows.after_greedy).all()
+    style(1.2)
+    grid = sns.catplot(
+        data=rows, x="instance", y="greedy_time", order=sft, kind="bar",
+        height=2, aspect=2.5, seed=1, n_boot=1000, errorbar=("ci", 95),
+    )
+    grid.set_axis_labels("Instance", "Execution Time (s)")
+    grid.figure.tight_layout()
+    save(grid, "greedy_times", padding=0.025)
+    style(1)
+    for size, ids, deadline in [("small", list("AKLMRS"), 85), ("large", list("FJUWXY"), 200)]:
+        panel = rows[rows.instance.isin(ids) & (rows.time <= deadline)].rename(
+            columns={"instance": "Instance"}
+        )
+        assert set(panel.Instance) == set(ids)
+        grid = sns.relplot(
+            data=panel, x="time_bin", y="saving_percent", hue="Instance", style="Instance",
+            hue_order=ids, style_order=ids, kind="line", markers=True, height=1.4, aspect=1.9,
+            seed=1, n_boot=1000, errorbar=("ci", 95),
+        )
+        grid.set_axis_labels("Time (s)", "Reduction Percentage")
+        sns.move_legend(grid, "upper left", bbox_to_anchor=(0.8, 1.05))
+        grid.figure.subplots_adjust(top=1, bottom=0, right=1, left=0, hspace=0, wspace=0)
+        save(grid, "ablation_" + size, padding=0.025)
 
-original_ablation_checks()
+
+ablation_checks()
 
 # Independent full-graph checks for the two fixed-penalty refinement examples.
 checks = json.loads((data / "greedy-witnesses.json").read_text())

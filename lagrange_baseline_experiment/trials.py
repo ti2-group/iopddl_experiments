@@ -22,7 +22,12 @@ args = p.parse_args()
 if (platform.system(), platform.machine()) != ("Linux", "x86_64"):
     p.error("The released solver binary requires Linux x86-64.")
 i = args.instance
-seconds = args.seconds if args.seconds is not None else 60 * (1 + (ord(i) - ord("A")) // 5)
+settings = (root / "lagrange_baseline_experiment/instances.tsv").read_text().splitlines()
+budgets = {name: (int(total), int(inner)) for name, total, inner in map(str.split, settings)}
+total, inner = budgets[i]
+if inner != 12:
+    p.error(f"Unexpected initial timeout for {i}")
+seconds = args.seconds if args.seconds is not None else total
 if seconds < 5:
     p.error("Allow at least five seconds")
 exe = root / ".venv-cpu/bin/iopddl"
@@ -49,7 +54,7 @@ with tempfile.TemporaryDirectory(dir=folder) as temp:
             "-s",
             str(args.seed),
             "-t",
-            "30" if i == "W" else "12",
+            str(inner),
             "-m",
             arm,
             "--solution-out",
