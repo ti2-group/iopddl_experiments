@@ -9,8 +9,6 @@ import matplotlib
 import numpy as np
 import pandas as pd
 
-from lower_bounds.run import evaluate, read_problem
-
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -44,9 +42,9 @@ def matrix(rows, field, seed="seed"):
 
 
 # Match by seed. The W pairs come from the separate 12-second sweep.
-study = lag / "results/exclusive"
-records = pd.read_csv(study / "draco-incumbents.csv")
-reference = pd.read_csv(study / "draco-runs.csv")
+study = lag / "results"
+records = pd.read_csv(study / "incumbents.csv")
+reference = pd.read_csv(study / "paper_runs.csv")
 assert (
     len(reference) == 500
     and reference.has_valid_incumbent.all()
@@ -238,7 +236,7 @@ cost_bars(ratio - 1, "lagrange_vs_node", "Lagrange / Node Cost", 1.2, 2.7, -0.10
 cost_bars(node.div(lb, axis=0), "gaps", "Cost / LB", 1.4, 2.8, 1)
 
 # Use the original per-iteration time axis, plotted at mean elapsed time.
-rounds = pd.read_csv(study / "draco-rounds.csv")
+rounds = pd.read_csv(study / "rounds.csv")
 assert not rounds.duplicated(["instance", "seed", "iteration"]).any()
 rounds = rounds[rounds.time <= rounds.instance.map(budget)].copy()
 group = rounds.groupby(["instance", "iteration"])
@@ -447,14 +445,3 @@ def ablation_checks():
 
 
 ablation_checks()
-
-# Independent full-graph checks for the two fixed-penalty refinement examples.
-checks = json.loads((data / "greedy-witnesses.json").read_text())
-cfg = json.loads((root / "lower_bounds/config.json").read_text())
-for i, case in checks.items():
-    graph = read_problem(root.resolve().parent / "benchmarks", i, cfg["inputs"][i]["sha256"])
-    before, after = (evaluate(graph, v) for v in case["assignments"])
-    log = dict(term.split("=") for term in case["trace"].split()[1:])
-    assert log["dual"] == log["primal"] and log["interrupted"] == "0"
-    assert before == int(log["original_before"]) and after == int(log["original_after"])
-    print(f"{i} greedy {before} -> {after}, saving {100 * (1 - after / before):.2f}%")

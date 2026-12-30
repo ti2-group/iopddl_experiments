@@ -54,7 +54,9 @@ def read_archive():
 if DATA == ROOT:
     runs = read_archive()
 else:
-    runs = []
+    runs, events, rounds = [], [], []
+    budgets = {i: int(total) for i, total, _ in
+               (line.split() for line in (ROOT / "instances.tsv").read_text().splitlines() if line)}
     for config in configs:
         for instance in instances:
             for seed in seeds:
@@ -64,14 +66,29 @@ else:
                 status = fields(status_file.read_text(errors="replace").replace("\n", " ")) if status_file.exists() else {}
                 exit_code = integer(status.get("exit_code"))
                 improvements = []
+                incumbent = math.inf
+                per_round = defaultdict(list)
                 trace_count = 0
                 if log.exists():
                     for line in log.read_text(errors="replace").splitlines():
                         match = cost_re.match(line)
                         if match:
-                            improvements.append((number(match.group(1)), number(match.group(2))))
+                            cost, elapsed = map(float, match.groups())
+                            improvements.append((cost, elapsed))
+                            if 0 <= elapsed <= budgets[instance] and cost < min(incumbent, 1e18):
+                                incumbent = cost
+                                events.append(dict(config=config, instance=instance, seed=seed,
+                                                   time=elapsed, cost=int(cost)))
                         if line.startswith(trace_prefix):
                             trace_count += 1
+                            if config == "node":
+                                trace = fields(line)
+                                if int(trace["worker"]) >= 0 and int(trace["incumbent_valid"]):
+                                    per_round[int(trace["iteration"])].append(
+                                        (float(trace["elapsed"]), float(trace["incumbent"])))
+                for iteration, values in sorted(per_round.items()):
+                    rounds.append(dict(instance=instance, seed=seed, iteration=iteration,
+                                       time=max(t for t, _ in values), cost=min(c for _, c in values)))
                 valid_improvements = [(cost, time) for cost, time in improvements if math.isfinite(cost) and cost < 1e20]
                 best = min(valid_improvements, default=(math.nan, math.nan), key=lambda item: item[0])
                 runs.append({
@@ -103,6 +120,8 @@ def write_csv(path, rows, columns):
 
 if DATA != ROOT:
     write_csv(RESULTS / "per_run.csv", runs, list(runs[0]))
+    write_csv(RESULTS / "incumbents.csv", events, ["config", "instance", "seed", "time", "cost"])
+    write_csv(RESULTS / "rounds.csv", rounds, ["instance", "seed", "iteration", "time", "cost"])
 
 per_instance = []
 grouped = defaultdict(list)

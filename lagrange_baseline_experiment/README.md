@@ -10,31 +10,33 @@ uses exact repair or an augmented-Lagrangian post-processing pass.
 The matrix contains all 25 contest instances and the ten paper seeds, for 500
 runs in total. All instances start with a 12 CPU-second Toulbar2 slice
 and use the total budgets in [`instances.tsv`](instances.tsv). W has a 300-second total limit.
-Runs use standard shared-node
+Fresh runs use standard shared-node
 Slurm allocations with the contest limits of 8 CPUs and 32 GiB RAM. Up to 48 runs
 are executed concurrently; the array throttle may be lowered if required by the
 cluster configuration.
 
-## Published measurements
+## Recorded measurements
 
-[Per-run costs](results/per_run.csv), [instance summaries](results/per_instance.csv)
-and [paired ratios](results/bundle_vs_node.csv) cover the full matrix.
-Run [`python3 summarize.py`](summarize.py) from this directory to verify both summary
-tables against the 500 per-run records. The log column records paths
-relative to the original study directory. Fresh runs use the same layout
-under `work/`.
+The two September 10, 2026 Draco runs used the same executable, seeds, CPU
+and memory limits. The first reserved whole nodes and the second allowed
+other jobs on the nodes. With a fixed time budget the two runs can finish
+different numbers of iterations.
 
-The W rows use the ten matched 12-second seed pairs from Draco, with the
-same binary as the rest of the comparison. The [node/global ablation](../convergence_and_ablation_experiment/README.md)
-records separate measurements with full assignments and greedy pass timings.
+- [paper_runs.csv](results/paper_runs.csv) contains the trials used in the paper.
+  The 480 non-W rows come from the dedicated-node run (Slurm array 8911085).
+  [incumbents.csv](results/incumbents.csv) records each improvement in feasible
+  cost within the budget. [rounds.csv](results/rounds.csv) gives the best valid
+  incumbent and latest worker time per node-penalty round for Figure 8.
+- [per_run.csv](results/per_run.csv) contains the shared-node replication
+  (array 8912143 for the 480 non-W rows). Run [`python3 summarize.py`](summarize.py)
+  to verify its [instance summaries](results/per_instance.csv) and
+  [paired ratios](results/bundle_vs_node.csv).
+
+Both tables use the same 20 updated W trials on shared nodes, with a 12-second
+initial inner limit and 300 seconds overall. The [node/global ablation](../convergence_and_ablation_experiment/README.md)
+uses separate runs with full assignments and greedy pass timings.
 
 ## Reproduce the paired comparison
-
-The paper uses the [500 paired trials](results/exclusive/) for both methods.
-The analysis reads [`draco-runs.csv`](results/exclusive/draco-runs.csv), [`draco-incumbents.csv`](results/exclusive/draco-incumbents.csv) and
-[`draco-rounds.csv`](results/exclusive/draco-rounds.csv) directly. The shared-node summaries in `results/`
-use the same W pairs. To reduce a complete new study with raw logs, run
-[`python collect_draco.py /path/to/study`](collect_draco.py) from this directory.
 
 Run from the repository root after [CPU setup](../README.md#requirements).
 With eight dedicated cores and 32 GiB of RAM, allow six minutes for K.
@@ -79,3 +81,4 @@ logs are stored below `work/raw/`; compact reproducibility data is written to
 - `per_run.csv`: final feasible cost and time for every method/instance/seed;
 - `per_instance.csv`: aggregate final-cost statistics;
 - `bundle_vs_node.csv`: paired method comparison;
+- `incumbents.csv` and `rounds.csv`: improvement and convergence traces.
