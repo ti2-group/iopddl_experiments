@@ -34,10 +34,10 @@ each new log. The published logs use `s<seed>/<instance>_solver.out` and
 [convergence.json](convergence.json), [global_convergence.json](global_convergence.json)
 and [ablation.json](ablation.json). Only node passes feed the greedy ablation.
 
-The W rows come from rc11 trials on the CPU cluster with eight cores, 32 GiB and a
+The W trials used the rc11 wheel on exclusive CPU nodes with eight cores, 32 GiB and a
 300-second total budget. All 20 final vectors were rescored on the original
 integer graph. The [bound job](../lower_bounds/logs/W.log) uses the last
-vector in the [best node log](s9876/W_solver.out). The [paired node/bundle
+vector in the [best node log](s1457/W_solver.out). The [paired node/bundle
 comparison](../lagrange_baseline_experiment/results/per_run.csv) uses its own runs.
 
 The parsers read both the old inline iteration numbers and the new round
