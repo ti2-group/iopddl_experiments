@@ -18,7 +18,7 @@ from prepare import ROOT, PAIRS, SEEDS, VARIANTS, evaluate
 HERE = Path(__file__).resolve().parent
 WORK = HERE / "work"
 ARMS = {"iopddl": (*VARIANTS, "none"), "xla": (*VARIANTS, "full")}
-XLA = ROOT / "convergence_and_ablation_experiment/xla"
+CPU = ROOT / ".venv-cpu"
 BINARY = {"iopddl": "iopddl", "xla": "jax-iopddl-contest"}
 HASH = {
     "iopddl": "586d1c4fc634cbc3235d54c68ad6a74704204aeb8597ecd1fea2d706f72c3d4c",
@@ -158,10 +158,10 @@ def execute(solver, task):
     with model.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != manifest["sha256"]:
             raise ValueError("Input hash mismatch")
-    binary = XLA / ".venv/bin" / BINARY[solver]
+    binary = CPU / "bin" / BINARY[solver]
     digest = hashlib.sha256(binary.read_bytes()).hexdigest()
-    checksums = (XLA / "build.sha256").read_text().splitlines()
-    if f"{digest}  .venv/bin/{binary.name}" not in checksums:
+    checksums = (CPU / "solvers.sha256").read_text().splitlines()
+    if f"{digest}  .venv-cpu/bin/{binary.name}" not in checksums:
         raise ValueError(f"Unexpected {solver} executable")
     out = WORK / "runs" / solver / pair / variant / str(seed)
     out.mkdir(parents=True, exist_ok=False)

@@ -8,4 +8,4 @@
 set -euo pipefail
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 pairs=(CM DN EO IR)
-"${PYTHON:-.venv/bin/python}" -B crosscuts/prepare.py "${IOPDDL_BENCHMARK_DIR:-../benchmarks}" "${pairs[SLURM_ARRAY_TASK_ID]}"
+"${PYTHON:-.venv-cpu/bin/python}" -B crosscuts/prepare.py "${IOPDDL_BENCHMARK_DIR:-../benchmarks}" "${pairs[SLURM_ARRAY_TASK_ID]}"

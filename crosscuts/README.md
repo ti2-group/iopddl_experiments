@@ -96,12 +96,12 @@ benchmarks after mapping the strategy indices back.
 To check all four plans and replay both Toulbar2 bounds without Slurm,
 XLA or a new ten-seed run, use a fresh work directory and the original
 [benchmarks](../README.md). Run from the repository root with CPython
-3.12 or 3.13 and the locked environment.
+3.12 and the [combined CPU environment](../README.md#requirements).
 
 ```bash
-uv run --locked crosscuts/prepare.py ../benchmarks DN IR
-uv run --locked crosscuts/lower.py 1  # D/N node
-uv run --locked crosscuts/lower.py 3  # I/R node
+.venv-cpu/bin/python crosscuts/prepare.py ../benchmarks DN IR
+.venv-cpu/bin/python crosscuts/lower.py 1  # D/N node
+.venv-cpu/bin/python crosscuts/lower.py 3  # I/R node
 ```
 
 The expected lower bounds are 279,622,236,558 and 487,918,754,266.
@@ -181,17 +181,16 @@ run from the repository root. Skip the wheel installation if the A–Y
 comparison already installed it.
 
 ```bash
-uv sync --locked --python 3.12
-bash crosscuts/setup.sh /path/to/jax_iopddl-0.1.0rc9-cp312-cp312-linux_x86_64.whl
-uv run --locked crosscuts/test_crosscuts.py
-uv run --locked crosscuts/submit.py --benchmarks ../benchmarks --xla-only --dry-run
-uv run --locked crosscuts/submit.py --benchmarks ../benchmarks --xla-only
+bash crosscuts/setup.sh /path/to/jax_iopddl-0.1.0rc10-cp312-cp312-manylinux_2_28_x86_64.whl
+.venv-cpu/bin/python crosscuts/test_crosscuts.py
+.venv-cpu/bin/python crosscuts/submit.py --benchmarks ../benchmarks --xla-only --dry-run
+.venv-cpu/bin/python crosscuts/submit.py --benchmarks ../benchmarks --xla-only
 ```
 
 The `--xla-only` mode runs 160 XLA trials. It verifies all generated
 graph hashes and reuses the 160 archived IOPDDL trials and eight bound
 jobs. The combined report goes to `crosscuts/work/results/`. Rebuild it
-with `uv run --locked crosscuts/report.py --xla-only --results crosscuts/work/results`.
+with `.venv-cpu/bin/python crosscuts/report.py --xla-only --results crosscuts/work/results`.
 To run both solvers and recompute the bounds, omit `--xla-only` when
 submitting and use a separate fresh checkout.
 
@@ -213,5 +212,5 @@ directory for each study. The final Slurm job collects the new results.
 For a full two-solver run, repeat this step after all tasks succeed with
 
 ```bash
-uv run --locked crosscuts/report.py --collect --results crosscuts/work/results
+.venv-cpu/bin/python crosscuts/report.py --collect --results crosscuts/work/results
 ```
