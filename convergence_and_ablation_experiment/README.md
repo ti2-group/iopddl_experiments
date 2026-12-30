@@ -2,21 +2,30 @@
 
 ## Convergence and ablation
 
-Run the following commands from the repository root.
-
-These experiments use ten seeds per instance. To run the node-specific penalty experiments:
-
-```bash
-bash convergence_and_ablation_experiment/convergence_and_ablation.sh
-```
-
-To run the global-penalty comparison:
+Install the [combined CPU wheel](../README.md#requirements) first.
+Use uncompressed JSON benchmarks in `../benchmarks` or set
+`IOPDDL_BENCHMARK_DIR` to an absolute path. From the repository root run
 
 ```bash
-bash convergence_and_ablation_experiment/convergence_global_penalty.sh
+sbatch convergence_and_ablation_experiment/convergence_and_ablation.sh
+sbatch convergence_and_ablation_experiment/convergence_global_penalty.sh
 ```
 
-The directory includes solver logs, parsing scripts, and parsed data.
+Each array covers ten seeds on A–Y. Running either script under Bash
+instead runs just the first seed. Both use the same installed `iopddl`
+with `-w nodes` or `-w global`. The W instance retains the historical
+30-second inner timeout. New logs go into `work/s<seed>/` under this
+directory. To parse them after both arrays finish, run
+
+```bash
+cd convergence_and_ablation_experiment
+python3 parse_results.py work
+python3 parse_global_results.py work
+```
+
+The parsers read both the old inline iteration numbers and the new round
+markers. For new logs, iteration is the active sweep when the incumbent
+was printed. Archived cost records stay separate from the new ones.
 
 ## Contest solver runs on Draco
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import csv
 import math
 import re
@@ -7,7 +8,10 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-RESULTS = ROOT / "results"
+parser = argparse.ArgumentParser()
+parser.add_argument("--work", action="store_true", help="Summarize fresh wheel runs")
+DATA = ROOT / "work" if parser.parse_args().work else ROOT
+RESULTS = DATA / "results"
 RESULTS.mkdir(exist_ok=True)
 
 configs = [line.split("\t")[0] for line in (ROOT / "configs.tsv").read_text().splitlines() if line]
@@ -37,8 +41,8 @@ for config in configs:
     for instance in instances:
         for seed in seeds:
             rel_log = Path("raw") / config / instance / f"seed-{seed}.log"
-            log = ROOT / rel_log
-            status_file = ROOT / "status" / config / instance / f"seed-{seed}.status"
+            log = DATA / rel_log
+            status_file = DATA / "status" / config / instance / f"seed-{seed}.status"
             status = fields(status_file.read_text(errors="replace").replace("\n", " ")) if status_file.exists() else {}
             exit_code = integer(status.get("exit_code"))
             improvements = []
@@ -111,7 +115,7 @@ write_csv(RESULTS / "bundle_vs_node.csv", ratios, list(ratios[0]))
 
 expected = len(configs) * len(instances) * len(seeds)
 valid = sum(row["has_valid_incumbent"] for row in runs)
-observed = sum((ROOT / row["log"]).exists() for row in runs)
+observed = sum((DATA / row["log"]).exists() for row in runs)
 failed = sum(row["exit_code"] not in (-1, 0, 124, 143) for row in runs)
 summary = (
     f"expected_runs={expected}\nobserved_logs={observed}\nmissing_runs={expected - observed}\n"

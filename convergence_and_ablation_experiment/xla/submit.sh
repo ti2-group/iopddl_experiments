@@ -1,22 +1,17 @@
 #!/bin/bash
 # Run from a fresh experiment directory after a successful smoke test.
 set -euo pipefail
-test -f build.sha256
-sha256sum --quiet -c build.sha256
-grep -qx 'Both encodings passed' "check-${1:?smoke job id}.log"
+bash setup.sh
+binary=../../.venv-cpu/bin/jax-iopddl-contest
+digest=$(sha256sum "$binary" | cut -d' ' -f1)
+grep -qx "Native 9.12 passed $digest" "check-${1:?smoke job id}.log"
 mkdir -p logs
-output=${IOPDDL_XLA_OUT:-"$PWD/output"}
+output=${IOPDDL_XLA_OUT:-"$PWD/output/ortools-9.12"}
 mkdir -p "$output"
 mkdir "$output/runs"
-sha256sum run.py run.slurm smoke.py submit.sh bin/seeded_contest \
-  "${VALIDATOR:-../competitors/build/lens/convergence_validate}" > "$output/campaign.sha256"
-array_ids=()
-for arm in native segment; do
-    parallel=3
-    if [[ $arm == segment ]]; then parallel=5; fi
-    id=$(sbatch --parsable --job-name="xla-$arm" --array="0-249%$parallel" run.slurm "$arm")
-    array_ids+=("${id%%;*}")
-    printf '%s array: %s\n' "$arm" "${id%%;*}"
-done
-report_id=$(sbatch --parsable --dependency="afterany:${array_ids[0]}:${array_ids[1]}" collect.slurm)
-printf 'Report job: %s\n' "${report_id%%;*}"
+sha256sum run.py run.slurm smoke.py submit.sh "$binary" \
+  ../../lower_bounds/run.py > "$output/campaign.sha256"
+id=$(sbatch --parsable --job-name=xla-native --array="0-249%3" run.slurm native)
+printf 'Native array %s\n' "$id"
+report_id=$(sbatch --parsable --dependency="afterany:${id%%;*}" collect.slurm)
+printf 'Report job %s\n' "$report_id"

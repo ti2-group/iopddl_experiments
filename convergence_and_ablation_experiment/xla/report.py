@@ -1,4 +1,5 @@
 """Report all expected OpenXLA trials and score the validated deadline checkpoints."""
+import argparse
 import csv
 import json
 import re
@@ -20,7 +21,7 @@ def write(name, rows):
         writer.writerows(rows)
 
 
-def audit(arm, task):
+def audit(arm, task, require_912=False):
     instance, seed = trial(task)
     folder = OUTPUT / "runs" / arm / instance / str(seed)
     result = read_json(folder / "result.json")
@@ -31,6 +32,8 @@ def audit(arm, task):
         status = "MISSING_RESULT"
     elif result["exit_code"] or not status:
         status = "PROCESS_ERROR"
+    elif require_912 and not info.get("ortools", "").startswith("9.12."):
+        raise ValueError(f"Unexpected OR-Tools version in {folder}")
     elif (info["seed"] != seed or info["instance"] != instance or info["arm"] != arm
           or not info["encoding_logged"] or info["limit_s"] != budget(instance) * max(ARMS[arm])
           or len(info["cpus"]) != 8 or not info["peak_rss_kib"]
@@ -47,6 +50,8 @@ def audit(arm, task):
                rss_over_32_gib=info.get("over_32_gib"),
                cgroup_peak_gib=cgroup / 2**30 if cgroup else None,
                cgroup_over_32_gib=cgroup > 32 * 2**30 if cgroup else None)
+    if require_912:
+        row.update(ortools=info.get("ortools"), binary_sha256=info.get("binary_sha256"))
     for clock in ("solve_s", "elapsed_s"):
         for m in (1, 2):
             key = f"{clock}_{m}x"
@@ -80,9 +85,15 @@ def summary(group, clock, multiple, ref, bound):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--native-only", action="store_true")
+    native = parser.parse_args().native_only
+    arms = {"native": ARMS["native"]} if native else ARMS
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    rows = [audit(arm, task) for arm in ARMS
+    rows = [audit(arm, task, native) for arm in arms
             for task in range(len(SEEDS) * len(INSTANCES))]
+    if native and len({r["binary_sha256"] for r in rows if r["binary_sha256"]}) > 1:
+        raise ValueError("Mixed native solver builds")
     write("trials.csv", rows)
     with (ROOT.parent / "data/xla_reference.csv").open() as f:
         refs = {r["instance"]: r for r in csv.DictReader(f)}
@@ -90,13 +101,13 @@ def main():
         bounds = {r["instance"]: r for r in csv.DictReader(f)}
     summaries = []
     for instance in INSTANCES:
-        for arm, multiples in ARMS.items():
+        for arm, multiples in arms.items():
             group = [r for r in rows if r["instance"] == instance and r["arm"] == arm]
             for clock in ("solve_s", "elapsed_s"):
                 for m in multiples:
                     summaries.append(summary(group, clock, m, refs[instance], bounds[instance]))
     write("comparison.csv", summaries)
-    for arm in ARMS:
+    for arm in arms:
         print(arm, Counter(r["status"] for r in rows if r["arm"] == arm))
 
 
