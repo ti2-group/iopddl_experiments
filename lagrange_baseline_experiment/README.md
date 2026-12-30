@@ -28,8 +28,8 @@ bash submit.sh
 
 Both methods run the same installed executable. The submitter records
 its checksum and checks it on every task. Fresh outputs are under `work/`.
-To repeat collection run `python3 summarize.py --work`. The published
-archive and its checksums remain available for the historical comparison.
+To repeat collection run `python3 summarize.py --work`. The archived CSVs record the original comparison. Fresh runs use the
+[rc10 solver source](https://github.com/ti2-group/jax-iopddl/blob/v0.1.0-rc.10/main.cpp).
 
 The evaluation and dependent summary job IDs are printed by `submit.sh`. Raw
 logs are stored below `work/raw/`; compact reproducibility data is written to

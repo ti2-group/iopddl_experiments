@@ -36,11 +36,12 @@ from each wheel export and its corresponding HLO.
 
 Use Linux x86_64 and CPython 3.12. The locked `gemma2` dependency group
 pins the five CUDA 12 wheels from
-[jax-iopddl v0.1.0-rc.8](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.8)
+[jax-iopddl v0.1.0-rc.10](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.10)
 and the runtime dependencies. The CP-SAT runner ships inside `jaxlib`.
 
-From the repository root, sync the benchmark environment. uv verifies the
-release wheel hashes during installation.
+From the repository root, sync a fresh benchmark environment. uv verifies the
+release wheel hashes during installation. The measurements already archived
+here used rc8. Keep existing campaign directories separate from rc10 reruns.
 
 ```bash
 module load intel/python/2025.0.0 nvidia/cuda/12.4.0

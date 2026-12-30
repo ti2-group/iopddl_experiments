@@ -8,14 +8,15 @@ case "$mode" in
     *) exit 2 ;;
 esac
 root=$(cd "$(dirname "$0")/.." && pwd)
-solver=${IOPDDL_BINARY:-"$root/.venv-cpu/bin/iopddl"}
+solver="$root/.venv-cpu/bin/iopddl"
 benchmarks=${IOPDDL_BENCHMARK_DIR:-"$root/../benchmarks"}
 output=${IOPDDL_CONVERGENCE_OUT:-"$root/convergence_and_ablation_experiment/work"}
 seeds=(1 43 1457 789 2468 3579 9876 5432 6543 8765)
 seed=${seeds[${SLURM_ARRAY_TASK_ID:-0}]}
 dir="$output/s$seed"
 mkdir -p "$dir"
-test -x "$solver" || { echo 'Run bash setup-wheel.sh WHEEL first' >&2; exit 1; }
+test -x "$solver" || { echo 'Run bash setup-wheel.sh first' >&2; exit 1; }
+(cd "$root" && sha256sum --quiet -c .venv-cpu/lock.sha256 .venv-cpu/solvers.sha256)
 instances=({A..Y})
 for i in "${!instances[@]}"; do
     name=${instances[i]}

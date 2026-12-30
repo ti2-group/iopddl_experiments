@@ -1,0 +1,30 @@
+name: Test the published experiment wheel
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/test-wheel.yml
+      - pyproject.toml
+      - uv.lock
+      - setup-wheel.sh
+      - test-wheel.py
+      - lower_bounds/*.py
+      - convergence_and_ablation_experiment/xla/*.py
+permissions:
+  contents: read
+
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install uv==0.8.22
+      - run: bash setup-wheel.sh
+      - run: .venv-cpu/bin/python test-wheel.py
+      - run: .venv-cpu/bin/python -m unittest discover -s convergence_and_ablation_experiment/xla
