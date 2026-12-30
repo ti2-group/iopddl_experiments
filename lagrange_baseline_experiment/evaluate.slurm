@@ -25,6 +25,7 @@ seed_index=$((within_config % seed_count))
 IFS=$'\t' read -r config method <<< "${configs[$config_index]}"
 IFS=$'\t' read -r instance timeout inner_timeout <<< "${instances[$instance_index]}"
 seed=${seeds[$seed_index]}
+[[ $inner_timeout == 12 ]] || { echo "Unexpected inner timeout for $instance" >&2; exit 1; }
 
 export OMP_NUM_THREADS=8
 export OMP_DYNAMIC=FALSE

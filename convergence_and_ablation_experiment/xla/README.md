@@ -3,7 +3,7 @@
 ## Run the OR-Tools 9.12 comparison
 
 Use Linux x86-64, CPython 3.12, uv, Slurm, zstd, GNU time and timeout.
-One [jax-iopddl 0.1.0rc10 wheel](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.10/integrations/contest)
+One [jax-iopddl 0.1.0rc11 wheel](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.11/integrations/contest)
 supplies both CPU executables. Use the same wheel
 for the other CPU experiments. No GPU, local XLA checkout,
 Bazel build or JAX runtime is needed to run the contest executables.
@@ -85,8 +85,10 @@ python3.12 -B report.py
   unless at least six found a solution. Counts and partial best costs remain
   available. `within_one_percent` counts solutions at most 1.01 times the
   historical node-penalty median from [`xla_reference.csv`](../data/xla_reference.csv),
-  which retains the instance, budget, and median from the archived S6 table
-  dated 2026-12-22. `lower_bound` and `lower_bound_solver` come from the
+  which retains the S6 reference for the other instances and uses the
+  [12-second node median for W](../../lagrange_baseline_experiment/results/W_trials.csv).
+  Only the reference and the resulting comparisons change. The XLA
+  observations are unchanged. `lower_bound` and `lower_bound_solver` come from the
   one-hour CP-SAT and Toulbar2 runs in [`lower_bounds/bounds.csv`](../../lower_bounds/bounds.csv).
   The same bound is shown for each checkpoint of an instance.
 * A CP-SAT OPTIMAL status applies to the converted model. For the contest,

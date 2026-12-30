@@ -1,0 +1,23 @@
+	Command being timed: "timeout --signal=TERM --kill-after=30 345 iopddl -q -m node -j 8 -t 12 -s 2468 asplos-2025-iopddl-W.json 300"
+	User time (seconds): 2175.71
+	System time (seconds): 62.23
+	Percent of CPU this job got: 745%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:00.13
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2144288
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 155
+	Minor (reclaiming a frame) page faults: 18260826
+	Voluntary context switches: 291807
+	Involuntary context switches: 133905
+	Swaps: 0
+	File system inputs: 2123867
+	File system outputs: 73
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
