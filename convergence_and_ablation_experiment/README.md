@@ -12,7 +12,8 @@ sbatch convergence_and_ablation_experiment/convergence_and_ablation.sh
 sbatch convergence_and_ablation_experiment/convergence_global_penalty.sh
 ```
 
-Each array covers ten seeds on A–Y. Running either script under Bash
+Each array covers ten seeds on A–Y. Each Slurm task runs a single solver on eight
+physical cores of an exclusive node with 32 GiB of RAM. Running either script under Bash
 instead runs just the first seed. Both use the same installed `iopddl`
 with `-w nodes` or `-w global`. Both read the [shared budget table](../lagrange_baseline_experiment/instances.tsv).
 The initial inner timeout is 12 CPU seconds on every graph. W still has
@@ -33,7 +34,7 @@ each new log. The published logs use `s<seed>/<instance>_solver.out` and
 [convergence.json](convergence.json), [global_convergence.json](global_convergence.json)
 and [ablation.json](ablation.json). Only node passes feed the greedy ablation.
 
-The W rows come from rc11 trials on Draco with eight CPUs, 32 GiB and a
+The W rows come from rc11 trials on the CPU cluster with eight cores, 32 GiB and a
 300-second total budget. All 20 final vectors were rescored on the original
 integer graph. The [bound job](../lower_bounds/logs/W.log) uses the last
 vector in the [best node log](s9876/W_solver.out). The [paired node/bundle
@@ -43,7 +44,7 @@ The parsers read both the old inline iteration numbers and the new round
 markers. For new logs, iteration is the active sweep when the incumbent
 was printed. Archived cost records stay separate from the new ones.
 
-## Contest solver runs on Draco
+## Contest solver runs on the CPU cluster
 
 These experiments use the archived A–Y benchmark inputs and the same ten
 seed labels as the paper. Keep the benchmarks outside this repository.

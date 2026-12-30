@@ -1,6 +1,10 @@
 #!/bin/bash
-#SBATCH --job-name=iopddl-public-concurrent
+#SBATCH --job-name=iopddl-paired
 #SBATCH --partition=short,long
+#SBATCH --exclusive
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --hint=nomultithread
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
 #SBATCH --time=00:08:00
@@ -50,7 +54,7 @@ command=("$binary" -q -m "$method" -j 8 -t "$inner_timeout" -s "$seed"
          "$benchmark" "$timeout")
 
 {
-  echo "config=$config method=$method instance=$instance seed=$seed timeout=$timeout inner_timeout=$inner_timeout repair=0 exclusive=0"
+  echo "config=$config method=$method instance=$instance seed=$seed timeout=$timeout inner_timeout=$inner_timeout repair=0 exclusive=1"
   printf 'command='
   printf '%q ' "${command[@]}"
   printf '\n'
@@ -61,7 +65,7 @@ if [[ ! -x "$binary" || ! -f "$benchmark" ]]; then
   exit_code=2
   : > "$tmp_time"
 else
-  /usr/bin/time -v -o "$tmp_time" timeout --signal=TERM --kill-after=30 \
+  srun --ntasks=1 --exact --mem=0 --cpu-bind=cores -c 8 /usr/bin/time -v -o "$tmp_time" timeout --signal=TERM --kill-after=30 \
     "$((timeout + 45))" "${command[@]}" >> "$tmp_log" 2>&1
   exit_code=$?
 fi

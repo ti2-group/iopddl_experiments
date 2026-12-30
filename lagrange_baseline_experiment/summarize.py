@@ -9,8 +9,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
-parser.add_argument("--work", action="store_true", help="Summarize fresh wheel runs")
-DATA = ROOT / "work" if parser.parse_args().work else ROOT
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--work", action="store_true", help="Summarize fresh wheel runs")
+mode.add_argument("--rebuild", action="store_true", help="Rebuild the two summaries from results/per_run.csv")
+args = parser.parse_args()
+DATA = ROOT / "work" if args.work else ROOT
 RESULTS = DATA / "results"
 RESULTS.mkdir(exist_ok=True)
 
@@ -23,12 +26,6 @@ trace_prefix = "# TRACE "
 
 def fields(line):
     return dict(re.findall(r"([A-Za-z0-9_]+)=([^ ]+)", line))
-
-def number(value, default=math.nan):
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
 
 def integer(value, default=-1):
     try:
@@ -54,7 +51,9 @@ def read_archive():
 if DATA == ROOT:
     runs = read_archive()
 else:
-    runs = []
+    runs, events, rounds = [], [], []
+    budgets = {i: int(total) for i, total, _ in
+               (line.split() for line in (ROOT / "instances.tsv").read_text().splitlines() if line)}
     for config in configs:
         for instance in instances:
             for seed in seeds:
@@ -63,29 +62,41 @@ else:
                 status_file = DATA / "status" / config / instance / f"seed-{seed}.status"
                 status = fields(status_file.read_text(errors="replace").replace("\n", " ")) if status_file.exists() else {}
                 exit_code = integer(status.get("exit_code"))
-                improvements = []
+                incumbent = math.inf
+                best_time = math.nan
+                per_round = defaultdict(list)
                 trace_count = 0
                 if log.exists():
                     for line in log.read_text(errors="replace").splitlines():
                         match = cost_re.match(line)
                         if match:
-                            improvements.append((number(match.group(1)), number(match.group(2))))
+                            cost, elapsed = map(float, match.groups())
+                            if 0 <= elapsed <= budgets[instance] and cost < min(incumbent, 1e18):
+                                incumbent, best_time = cost, elapsed
+                                events.append(dict(config=config, instance=instance, seed=seed,
+                                                   time=elapsed, cost=int(cost)))
                         if line.startswith(trace_prefix):
                             trace_count += 1
-                valid_improvements = [(cost, time) for cost, time in improvements if math.isfinite(cost) and cost < 1e20]
-                best = min(valid_improvements, default=(math.nan, math.nan), key=lambda item: item[0])
+                            if config == "node":
+                                trace = fields(line)
+                                if int(trace["worker"]) >= 0 and int(trace["incumbent_valid"]):
+                                    per_round[int(trace["iteration"])].append(
+                                        (float(trace["elapsed"]), float(trace["incumbent"])))
+                for iteration, values in sorted(per_round.items()):
+                    rounds.append(dict(instance=instance, seed=seed, iteration=iteration,
+                                       time=max(t for t, _ in values), cost=min(c for _, c in values)))
                 runs.append({
                     "config": config, "instance": instance, "seed": seed,
                     "exit_code": exit_code,
-                    "final_feasible_cost": best[0],
-                    "time_to_final_s": best[1],
-                    "has_valid_incumbent": int(math.isfinite(best[0])),
+                    "final_feasible_cost": incumbent if math.isfinite(incumbent) else math.nan,
+                    "time_to_final_s": best_time,
+                    "has_valid_incumbent": int(math.isfinite(incumbent)),
                     "trace_events": trace_count,
                     "log": str(rel_log),
                 })
 
 def write_csv(path, rows, columns):
-    if DATA == ROOT:
+    if DATA == ROOT and not args.rebuild:
         # Check the published tables without rewriting platform-specific rounding.
         with path.open(newline="") as stream:
             for i, (saved, row) in enumerate(zip(csv.DictReader(stream), rows, strict=True), 2):
@@ -97,12 +108,15 @@ def write_csv(path, rows, columns):
                         raise ValueError(f"{path}:{i} mismatch in {field}")
         return
     with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
 if DATA != ROOT:
     write_csv(RESULTS / "per_run.csv", runs, list(runs[0]))
+    write_csv(RESULTS / "incumbents.csv", events, ["config", "instance", "seed", "time", "cost"])
+    rounds.sort(key=lambda r: (r["instance"], r["seed"], r["iteration"]))
+    write_csv(RESULTS / "rounds.csv", rounds, ["instance", "seed", "iteration", "time", "cost"])
 
 per_instance = []
 grouped = defaultdict(list)
@@ -145,7 +159,8 @@ write_csv(RESULTS / "bundle_vs_node.csv", ratios, list(ratios[0]))
 expected = len(configs) * len(instances) * len(seeds)
 valid = sum(row["has_valid_incumbent"] for row in runs)
 if DATA == ROOT:
-    print(f"Verified published summaries for {len(runs)} runs")
+    action = "Rebuilt" if args.rebuild else "Verified"
+    print(f"{action} published summaries for {len(runs)} runs")
     raise SystemExit(0)
 observed = sum((DATA / row["log"]).exists() for row in runs)
 failed = sum(row["exit_code"] not in (-1, 0, 124, 143) for row in runs)

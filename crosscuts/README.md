@@ -197,7 +197,7 @@ To run both solvers and recompute the bounds, omit `--xla-only` when
 submitting and use a separate fresh checkout.
 
 The checkout, environment and generated files must be shared across nodes.
-The published trials ran on Draco Intel Xeon Platinum 8360Y CPUs. Each
+The published trials ran on Intel Xeon Platinum 8360Y CPUs. Each
 convergence trial is pinned to eight physical cores. We request 32 GiB for
 IOPDDL and 64 GiB for XLA, with full node memory for XLA on `both`.
 The two Toulbar2 jobs request one core and 8 GiB each.

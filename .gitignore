@@ -22,3 +22,7 @@ convergence_and_ablation_experiment/xla/*-[0-9]*.log
 .venv-cpu/
 convergence_and_ablation_experiment/work/
 lagrange_baseline_experiment/work/
+.venv-gemma/
+/paper-results/
+/new-trials/
+/gemma-results/

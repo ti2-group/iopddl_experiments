@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export a mesh on an Ara CPU and run one cold solver seed."""
+"""Export a mesh on a CPU node and run one cold solver seed."""
 import argparse
 import hashlib
 import os

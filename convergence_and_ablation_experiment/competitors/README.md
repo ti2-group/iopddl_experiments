@@ -1,4 +1,4 @@
-# Competitor submissions on Draco
+# Running competitor submissions on a CPU cluster
 
 The main matrix has 1,000 trials across A–Y using the four public submissions
 on the [contest leaderboard](https://github.com/asplos-contest/2025/blob/main/IOPDDL.md).
@@ -13,7 +13,7 @@ and X. Filter `phase=full` for the main matrix.
 | Aoyama | [72fd337](https://github.com/kotamanegi/iopddl-solution/tree/72fd33715470626315e94c7840eb796cafa5daa5) | Explicit seed with thread-local RNG |
 | LENS | [5642501](https://github.com/thustorage/iopddl/tree/56425012754bdccfef9009d4b82f6d9b9a598cb6) | Native initialization, seed column identifies the repetition |
 
-Trials use eight physical cores on exclusive Draco allocations, a 32 GiB
+Trials use eight physical cores on exclusive Slurm nodes, a 32 GiB
 Slurm request, and the original 60–300 second budget ladder. The instrumentation
 captures strategy vectors for an independent original-cost and memory check.
 It also pins the Spengler and Grahn build to eight workers and serializes
@@ -52,5 +52,5 @@ full validated incumbent history and the process return status.
 
 The [log archives](../README.md) contain the original stdout, stderr and
 per-run validation JSON. The intermediate strategy-vector dumps from this
-matrix and the two Morozov follow-ups occupy about 121 GiB compressed on Draco.
+matrix and the two Morozov follow-ups occupy about 121 GiB compressed.
 A reproduction writes those dumps as `*.trace.gz` alongside the solver logs.
