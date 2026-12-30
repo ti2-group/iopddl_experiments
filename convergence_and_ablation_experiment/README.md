@@ -26,24 +26,18 @@ python3 parse_global_results.py work
 python3 parse_ablation.py work
 ```
 
-Set `IOPDDL_INSTANCE=W` to rerun only W. The drivers enable
-`--trace-greedy` and save a final JSON assignment beside each log.
-For W, the node and global convergence traces come from fresh rc11 runs.
-[W_convergence.csv](data/W_convergence.csv) lists final integer objectives,
-times to best, vector and pass counts, and SHA-256 digests for both methods.
-The rc11 executable SHA-256 is
-`38dbcefc1a3efef084e19ca8b2a6c2066c83eeb86459fd7c67411c779bf87f7c`.
-Each of the 20 W jobs ran on Draco with eight CPUs, 32 GiB and seed and
-mode recorded in the CSV. The ten node logs contain 269 greedy passes.
-The ten global logs contain 259. Only the node passes feed the greedy
-ablation. All 20 final vectors were rescored on the original integer graph.
-Seed 9876 supplied the lowest node cost, 12,404,132,334,145. Its last
-vector is the new W plan used by the [bound job](../lower_bounds/logs/W.log).
+Set `IOPDDL_INSTANCE` to a letter from A through Y to run a single instance.
+The drivers enable `--trace-greedy` and save a final JSON assignment beside
+each new log. The published logs use `s<seed>/<instance>_solver.out` and
+`s<seed>/<instance>_global_solver.out`. The corresponding records are in
+[convergence.json](convergence.json), [global_convergence.json](global_convergence.json)
+and [ablation.json](ablation.json). Only node passes feed the greedy ablation.
 
-The paired node/bundle cost comparison uses the [separate, paired 12-second
-logs](../lagrange_baseline_experiment/results/W_trials.csv). Those runs used
-quiet mode and cannot provide assignment vectors or per-pass greedy timings.
-The other 24 graphs retain their earlier recorded sweeps.
+The W rows come from rc11 trials on Draco with eight CPUs, 32 GiB and a
+300-second total budget. All 20 final vectors were rescored on the original
+integer graph. The [bound job](../lower_bounds/logs/W.log) uses the last
+vector in the [best node log](s9876/W_solver.out). The [paired node/bundle
+comparison](../lagrange_baseline_experiment/results/per_run.csv) uses its own runs.
 
 The parsers read both the old inline iteration numbers and the new round
 markers. For new logs, iteration is the active sweep when the incumbent
