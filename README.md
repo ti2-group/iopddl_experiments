@@ -2,29 +2,33 @@
 
 ## Requirements
 
-For the combined CPU experiments use Linux x86-64, CPython 3.12 and
-[uv](https://docs.astral.sh/uv/getting-started/installation/). From the
-repository root, install the [jax-iopddl wheel](https://github.com/ti2-group/jax-iopddl)
-once in a separate environment.
+Run the CPU experiments on Linux x86-64 with glibc 2.28 or newer,
+CPython 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+The [jax-iopddl rc10 release](https://github.com/ti2-group/jax-iopddl/releases/tag/v0.1.0-rc.10)
+provides the `iopddl` solver, native `jax-iopddl-contest` runner and
+`_toulbar` lower-bound extension in one wheel. The [solver source](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.10)
+and build instructions live in that repository.
+
+From the experiment repository root, run
 
 ```bash
-bash setup-wheel.sh /path/to/jax_iopddl-0.1.0rc10-cp312-cp312-manylinux_2_28_x86_64.whl
+bash setup-wheel.sh
 source .venv-cpu/bin/activate
 python test-wheel.py
 python lower_bounds/run.py --show
 ```
 
-This installs both solver executables and the `_toulbar` extension from
-one wheel, plus Python OR-Tools 9.12.4544 for the independent CP-SAT
-lower bounds. The setup checks each component and records the binary
-checksums. Run the scripts with this environment's `python`. Use a fresh
-checkout to switch wheels. Keep `iopddl-toulbar` out of this environment
-because both distributions provide the same Python module.
+Setup installs the locked release in `.venv-cpu`, verifies its executables
+and extension, and records the solver checksums. The CPU setup skips the
+JAX runtime and CUDA. The separate Python OR-Tools dependency supplies
+CP-SAT for lower bounds. Use the activated environment's `python` for the
+commands below. Rerunning setup updates the environment from `uv.lock`.
 
-The locked standalone setup (`uv sync --locked`), plotting notebook
-(`uv sync --locked --extra plots` and LaTeX) and Gemma GPU environment
-remain available separately. The contest competitor programs still
-require their own upstream builds.
+[Gemma GPU replay](gemma2_sharding_experiment/README.md) uses the same
+solver wheel with the matching JAX, jaxlib and CUDA 12 wheels. Keep that
+environment separate. External contest competitors use their own upstream
+implementations. For plotting, run `uv sync --locked --extra plots` and
+install LaTeX.
 
 ## Experiments
 
@@ -69,46 +73,22 @@ The first 25 entries of `lower_bounds/config.json` list the solver and
 settings for A–Y, you can display them with the show flag:
 
 ```bash
-uv run --locked lower_bounds/run.py --show
-uv run --locked lower_bounds/run.py --show B J Y
+python lower_bounds/run.py --show
+python lower_bounds/run.py --show B J Y
 ```
 
 and run them with:
 
 ```bash
-uv run --locked lower_bounds/run.py J
-uv run --locked lower_bounds/run.py B G M
-uv run --locked lower_bounds/run.py --all
+python lower_bounds/run.py J
+python lower_bounds/run.py B G M
+python lower_bounds/run.py --all
 ```
 
 Each instance got one hour including input validation, model construction
 and search. For a short test, add `--seconds 60`. Set `--benchmarks DIR`
 or `IOPDDL_BENCHMARK_DIR` to change the input directory. New logs go to
 `lower_bounds/runs/`. Use `--output DIR` to keep repetitions separate.
-
-#### Toulbar2 installation
-
-With the combined wheel installed, use `.venv-cpu/bin/python lower_bounds/run.py B`
-or `.venv-cpu/bin/python lower_bounds/run.py --all --slurm`. This uses the
-extension in the same environment as the solvers. The commands using
-`uv run --locked` in this section refer to the standalone alternative.
-
-#### Standalone extension for other platforms
-
-Run `uv sync --locked` from the repository root. On CPython 3.12 and 3.13
-for Linux (glibc 2.26+) and macOS (12+), uv installs the matching x86-64
-or ARM64 [Toulbar2 wheel](https://github.com/ti2-group/iopddl_experiments/releases/tag/toulbar-v0.1.0).
-The release index is used only for `iopddl-toulbar`. The wheel includes
-the solver, so no standalone executable or compiler is needed.
-
-The runner prefers the installed wheel over an existing local build.
-To build and use the bundled source explicitly, run
-`uv run --locked lower_bounds/run.py --build B`. This requires CMake 3.18+,
-Python development headers and a C++20 compiler. If neither a wheel nor a
-local extension is installed, the runner builds it before starting the timer.
-To skip downloading the wheel for a source-only setup, use
-`uv sync --locked --no-install-package iopddl-toulbar` and
-`uv run --no-sync lower_bounds/run.py B`.
 
 #### Running on Slurm
 
@@ -117,7 +97,7 @@ The compute nodes need access to the same checkout, Python environment,
 benchmark files and output directory.
 
 ```bash
-uv run --locked lower_bounds/run.py --all --slurm
+python lower_bounds/run.py --all --slurm
 ```
 
 The launcher groups instances by resource request. With the published settings,
@@ -125,7 +105,7 @@ each CP-SAT task requests 24 CPUs and 64 GiB, and each Toulbar2 task requests
 one CPU and 32 GiB. The default Slurm time limit is 65 minutes, including
 five minutes for startup and cleanup outside the one-hour experiment budget.
 
-After the jobs finish, run `uv run --locked lower_bounds/run.py --summary`
+After the jobs finish, run `python lower_bounds/run.py --summary`
 with the same `--output` directory to collect the logs into `bounds.csv`.
 
 #### Settings and starting plans
@@ -148,7 +128,7 @@ with the same `--output` directory to collect the logs into `bounds.csv`.
 marginal equalities on the edge variables and segment-tree memory constraints
 in bytes. The starting plan supplies a partial hint and an inclusive cutoff.
 
-[Toulbar2](lower_bounds/toulbar.cpp) runs the selected mode on one fixed
+[Toulbar2](https://github.com/ti2-group/jax-iopddl/blob/v0.1.0-rc.10/bounds/toulbar.cpp) runs the selected mode on one fixed
 relaxation. `hard_rows` indexes intervals between consecutive sorted
 lifetime endpoints, starting at zero. Other rows contribute prices to the
 node costs. We round these penalties down and subtract the floor of capacity
@@ -181,48 +161,25 @@ RSS with `getrusage`.
 
 ## Solver
 
-The source of the solver is in the `solver` folder, it includes another README.md with instructions on how to compile and run it. The solver is a C++ implementation of the algorithm described in the paper. 
-
-The solver is accessible via a Dockerfile that builds and runs it efficiently. Build the Docker image in the supplement folder using:
+See the [C++ driver](https://github.com/ti2-group/jax-iopddl/blob/v0.1.0-rc.10/main.cpp)
+and [native XLA integration](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.10/integrations/contest).
+From the activated CPU environment, try the example with the default
+adaptive node penalties, the global ablation and the bundle method.
 
 ```bash
-docker build -t iopddl-solver .
+graph=convergence_and_ablation_experiment/xla/example.json
+iopddl "$graph" 5 -s 42 -j 4
+iopddl "$graph" 5 -s 42 -j 4 -w global
+iopddl "$graph" 5 -s 42 -j 4 -m bundle
+iopddl -h
 ```
 
-### Solver Command-Line Usage
+The Docker image installs the same locked wheel. Build from the repository root.
 
-The solver binary (`iopddl`) accepts an input problem in JSON format, a timeout, and several optional parameters for advanced control.
-
-**Usage:**
-```sh
-./iopddl <input_file_path> <timeout_in_seconds> [options]
+```bash
+docker build --platform linux/amd64 -t iopddl-solver .
+docker run --rm --platform linux/amd64 -v "$PWD:/data:ro" iopddl-solver /data/convergence_and_ablation_experiment/xla/example.json 5
 ```
-
-**Positional Arguments:**
-- `<input_file_path>`: Path to the input JSON file describing the problem instance.
-- `<timeout_in_seconds>`: Timeout duration in seconds for the solver.
-
-**Options:**
-- `-h`        Show this help message and exit.
-- `-s <seed>`    Set the random seed value (default: 1).
-- `-t <timeoutWCSP>` Set the timeout in seconds for the internal WCSP solver (default: 12).
-- `-j <numForks>`  Set the number of forks for parallelism (default: 8).
-- `-q`        Quiet mode (do not print node strategies).
-
-
-The initial inner timeout defaults to 12 CPU seconds on all instances. The solver extends an active Toulbar search in up to five-second slices when workers still need results and time remains.
-
-**Example:**
-```sh
-./iopddl example.json 60 -s 42 -t 10 -j 4 -q
-```
-
-**Docker Example with Mounted Input:**
-```sh
-docker run --rm -v $(pwd):/data iopddl-solver /data/example.json 60 -s 42 -t 10 -j 4 -q
-```
-This command mounts the current directory into the container, allowing the solver to access input files.
-
 
 ## Plots
 The code to generate the plots is in `plots.ipynb`

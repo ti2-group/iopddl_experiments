@@ -1,8 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-export IOPDDL_BINARY=${IOPDDL_BINARY:-"$PWD/../.venv-cpu/bin/iopddl"}
-test -x "$IOPDDL_BINARY" || { echo 'Run bash setup-wheel.sh WHEEL first' >&2; exit 1; }
+export IOPDDL_BINARY="$PWD/../.venv-cpu/bin/iopddl"
+test -x "$IOPDDL_BINARY" || { echo 'Run bash setup-wheel.sh first' >&2; exit 1; }
+(cd .. && sha256sum --quiet -c .venv-cpu/lock.sha256 .venv-cpu/solvers.sha256)
 mkdir -p work/{slurm,raw,status,tmp,results}
 sha256sum "$IOPDDL_BINARY" > work/solver.sha256
 

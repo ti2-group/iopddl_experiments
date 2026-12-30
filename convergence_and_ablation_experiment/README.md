@@ -2,7 +2,8 @@
 
 ## Convergence and ablation
 
-Install the [combined CPU wheel](../README.md#requirements) first.
+Run `bash setup-wheel.sh` from the repository root to install the
+[combined CPU wheel](../README.md#requirements).
 Use uncompressed JSON benchmarks in `../benchmarks` or set
 `IOPDDL_BENCHMARK_DIR` to an absolute path. From the repository root run
 

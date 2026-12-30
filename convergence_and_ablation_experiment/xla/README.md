@@ -3,21 +3,19 @@
 ## Run the OR-Tools 9.12 comparison
 
 Use Linux x86-64, CPython 3.12, uv, Slurm, zstd, GNU time and timeout.
-One [jax-iopddl 0.1.0rc10 wheel](https://github.com/ti2-group/jax-iopddl/tree/main/integrations/contest)
+One [jax-iopddl 0.1.0rc10 wheel](https://github.com/ti2-group/jax-iopddl/tree/v0.1.0-rc.10/integrations/contest)
 supplies both CPU executables. Use the same wheel
 for the other CPU experiments. No GPU, local XLA checkout,
 Bazel build or JAX runtime is needed to run the contest executables.
 
-Run these commands from this directory in a fresh checkout. Supply the
-wheel and the original compressed benchmarks. Skip setup if you have already installed the combined wheel
-at the repository root. The ongoing 9.12 measurements used the contest
-executable from rc9 (SHA-256 `d97708d45c6f8ad7551947a1712d4c0aa905b8ac215c72c11aa3838ed34ea333`).
-The combined rc10 build can reuse that same executable.
+Run these commands from this directory. The setup wrapper checks the
+root CPU environment or installs it if missing. The checked-in results
+predate this release. Use fresh output directories for new measurements.
 
 ```bash
-export PYTHON=$(command -v python3.12)
+bash setup.sh
+export PYTHON="$PWD/../../.venv-cpu/bin/python"
 export BENCHMARKS=/absolute/path/to/benchmarks
-bash setup.sh /path/to/jax_iopddl-0.1.0rc10-cp312-cp312-manylinux_2_28_x86_64.whl
 manifest=$PWD/benchmarks.sha256
 (cd "$BENCHMARKS" && sha256sum -c "$manifest")
 "$PYTHON" -B -m unittest -v test_design

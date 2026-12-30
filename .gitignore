@@ -1,7 +1,6 @@
 .DS_Store
 .venv/
 __pycache__/
-lower_bounds/build/
 lower_bounds/runs/
 slurm-*.out
 
@@ -11,8 +10,6 @@ convergence_and_ablation_experiment/competitors/src/
 convergence_and_ablation_experiment/competitors/.src.*/
 convergence_and_ablation_experiment/competitors/runs/
 convergence_and_ablation_experiment/competitors/slurm/
-convergence_and_ablation_experiment/xla/build/
-convergence_and_ablation_experiment/xla/bin/
 convergence_and_ablation_experiment/xla/logs/
 convergence_and_ablation_experiment/xla/output/
 convergence_and_ablation_experiment/xla/*-[0-9]*.log

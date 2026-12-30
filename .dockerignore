@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!uv.lock
+!setup-wheel.sh
+!lower_bounds/
+lower_bounds/*
+!lower_bounds/test_toulbar.py
