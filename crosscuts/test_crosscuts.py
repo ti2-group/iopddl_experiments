@@ -66,9 +66,21 @@ class CrosscutTests(unittest.TestCase):
                         folder = root / "runs/xla" / r["pair"] / r["variant"] / str(r["seed"])
                         folder.mkdir(parents=True)
                         (folder / "result.json").write_text(json.dumps(dict(r, origin=0)))
+            # Replaying the published rerun must preserve every per-seed result.
+            collect(dest, reuse=True)
+            report(dest)
+            for name in ("trials.csv", "medians.csv", "costs.csv", "tables.md"):
+                self.assertEqual((dest / name).read_bytes(), (RESULTS / name).read_bytes())
+
+            # Exercise the version guard with an explicitly incompatible build.
+            one_trial = next((root / "runs/xla").glob("*/*/*/result.json"))
+            record = json.loads(one_trial.read_text())
+            record["ortools"] = "unknown"
+            one_trial.write_text(json.dumps(record))
+            invalid = root / "invalid"
             with self.assertRaisesRegex(ValueError, "OR-Tools 9.12"):
-                collect(dest, reuse=True)
-            self.assertFalse((dest / "convergence.jsonl.gz").exists())
+                collect(invalid, reuse=True)
+            self.assertFalse((invalid / "convergence.jsonl.gz").exists())
 
     def test_s10_routes(self):
         routes = {(p, v) for p in PAIRS for v in ("node", "both") if solver_for(p, v) == "toulbar"}

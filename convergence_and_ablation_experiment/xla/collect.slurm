@@ -8,4 +8,4 @@ set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:?}"
 output=${IOPDDL_XLA_OUT:-"$PWD/output/ortools-9.12"}
 sha256sum --quiet -c "$output/campaign.sha256"
-"${PYTHON:-python3}" -B report.py --native-only
+"${PYTHON:-python3}" -B report.py

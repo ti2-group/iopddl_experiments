@@ -18,7 +18,6 @@ SEEDS = (1, 43, 1457, 789, 2468, 3579, 9876, 5432, 6543, 8765)
 INSTANCES = "ABCDEFGHIJKLMNOPQRSTUVWXY"
 # Across seeds rotate through all 25 before replaying a problem.
 ORDER = "APYQBXW" + "".join(i for i in INSTANCES if i not in "APYQBXW")
-ARMS = {"native": (1,), "segment": (1, 2)}
 BINARY = ROOT.parents[1] / ".venv-cpu/bin/jax-iopddl-contest"
 sys.path.insert(0, str(ROOT.parents[1]))
 from lower_bounds.run import evaluate
@@ -76,7 +75,7 @@ def checkpoint(events, clock, deadline):
     return min(eligible, key=lambda e: (e["cost"], e[clock]), default=None)
 
 
-def score(problem, out, setup, elapsed, returned, limits):
+def score(problem, out, setup, elapsed, returned, deadline):
     # Preserve the arrival time of each original vector. A final driver response
     # is also scored at the time the process returns.
     traces = out / "events.txt"
@@ -108,13 +107,12 @@ def score(problem, out, setup, elapsed, returned, limits):
                     raise RuntimeError(f"Validator disagreement at event {event['index']}")
     write_json(out / "scores.json", events)
     checks = {}
-    for multiple, limit in limits.items():
-        for clock in ("solve_s", "elapsed_s"):
-            key = f"{clock}_{multiple}x"
-            best = checkpoint(events, clock, limit)
-            checks[key] = best
-            if best:
-                (out / f"{key}.json").write_bytes(records[best["index"]][1] + b"\n")
+    for clock in ("solve_s", "elapsed_s"):
+        key = f"{clock}_1x"
+        best = checkpoint(events, clock, deadline)
+        checks[key] = best
+        if best:
+            (out / f"{key}.json").write_bytes(records[best["index"]][1] + b"\n")
     if traces.exists():
         with traces.open("rb") as f, gzip.open(out / "events.txt.gz", "wb", compresslevel=1) as g:
             shutil.copyfileobj(f, g)
@@ -123,17 +121,13 @@ def score(problem, out, setup, elapsed, returned, limits):
                 truncated=len(data) + int(returned is not None) - len(records), checkpoints=checks)
 
 
-def execute(problem, out, arm, instance, seed, base):
-    if arm != "native":
-        raise ValueError("Segment results are archived only")
-    limits = {m: base * m for m in ARMS[arm]}
-    timeout = max(limits.values())
+def execute(problem, out, instance, seed, timeout):
     out.mkdir(parents=True, exist_ok=False)
     digest = hashlib.sha256(BINARY.read_bytes()).hexdigest()
     if f"{digest}  .venv-cpu/bin/{BINARY.name}" not in (ROOT.parents[1] / ".venv-cpu/solvers.sha256").read_text().splitlines():
         raise ValueError("The installed contest binary has changed since setup")
     info = dict(binary_sha256=digest,
-                instance=instance, seed=seed, arm=arm, budget_s=base, limit_s=timeout,
+                instance=instance, seed=seed, arm="native", budget_s=timeout, limit_s=timeout,
                 host=socket.gethostname(), cpus=affinity(), job=os.getenv("SLURM_JOB_ID"),
                 array=os.getenv("SLURM_ARRAY_JOB_ID"), task=os.getenv("SLURM_ARRAY_TASK_ID"),
                 slurm_mem_mib=os.getenv("SLURM_MEM_PER_NODE"),
@@ -142,7 +136,7 @@ def execute(problem, out, arm, instance, seed, base):
                                Path("/proc/cpuinfo").read_text().splitlines() if l.startswith("model name")))
     write_json(out / "launch.json", info)
     print(json.dumps(info), flush=True)
-    env = dict(os.environ, IOPDDL_ENCODING=arm, IOPDDL_SEED=str(seed),
+    env = dict(os.environ, IOPDDL_ENCODING="native", IOPDDL_SEED=str(seed),
                IOPDDL_TRACE_OUT=str(out / "events.txt"))
     cmd = ["timeout", "--kill-after=15", str(timeout + 900), "/usr/bin/time",
            "-f", "%M", "-o", out / "rss_kib", BINARY, problem, str(timeout)]
@@ -170,25 +164,26 @@ def execute(problem, out, arm, instance, seed, base):
     info.update(exit_code=result.returncode, elapsed_s=elapsed, setup_s=setup,
                 peak_rss_kib=peak, over_32_gib=None if peak is None else peak > 32 * 1024**2,
                 cgroup_peak_bytes=cgroup_peak(), parameters=params[1] if params else None,
-                native=native, encoding_logged=f"ENCODING {arm}\n" in text)
+                native=native, encoding_logged="ENCODING native" in text.splitlines())
     write_json(out / "process.json", info)
-    info.update(score(problem, out, setup, elapsed, returned, limits))
+    info.update(score(problem, out, setup, elapsed, returned, timeout))
     write_json(out / "result.json", info)
     print(json.dumps(info), flush=True)
     return info
 
 
 def main():
-    arm = sys.argv[1]
+    if len(sys.argv) != 1:
+        raise SystemExit("Usage: run.py (set SLURM_ARRAY_TASK_ID)")
     instance, seed = trial(int(os.environ["SLURM_ARRAY_TASK_ID"]))
-    out = OUTPUT / "runs" / arm / instance / str(seed)
+    out = OUTPUT / "runs/native" / instance / str(seed)
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
         problem = scratch / "problem.json"
         with problem.open("wb") as stream:
             subprocess.run(["zstd", "-qdc", BENCHMARKS / f"asplos-2025-iopddl-{instance}.json.zst"],
                            stdout=stream, check=True)
-        result = execute(problem, out, arm, instance, seed, budget(instance))
+        result = execute(problem, out, instance, seed, budget(instance))
         if result["exit_code"] or not result["native"] or not result["encoding_logged"]:
             raise SystemExit(1)
 

@@ -4,8 +4,9 @@
 
 The pairs are C/M, D/N, E/O and I/R. The first letter is the contest graph
 with Crosscuts. The second is the corresponding unrestricted graph.
-This is a new ten-seed measurement of the rebuttal experiments. The original
-XLA table used one seed. Both solvers run the oracle variant here.
+Each solver runs ten seeds per pair and variant. The 160 native XLA trials
+use OR-Tools 9.12. The 160 IOPDDL trials and eight bound jobs were retained
+after verifying the graph digests.
 
 ### Findings from this run
 
@@ -18,17 +19,15 @@ XLA table used one seed. Both solvers run the oracle variant here.
 * CP-SAT certifies both C/M optima and the E/O node-match optimum. With
   node and resharding matching, the proven increases are 0.54% for C/M
   and 0.57% for E/O.
-* XLA reached 5× in 33 of 40 full runs, 5 of 40 node-match runs,
-  0 of 40 node-plus-resharding runs and 10 of 40 oracle runs.
-  All ten oracle hits were on C/M.
-* All 160 IOPDDL runs returned feasible solutions. Native XLA returned
-  feasible plans in 140 of 160. All ten D/N and all ten I/R runs with
-  node and resharding matching ended without a feasible assignment.
-  These were solver misses under a 600-second backend limit. None of the
-  320 convergence jobs ran out of memory.
-* The 30 D/N, E/O and I/R XLA runs with node and resharding matching
-  exceeded 32 GiB. The largest peak was 101.74 GiB. RAM allocated to
-  the solver process is independent of the graph's original memory cap.
+* XLA reached the 5× target in 37 of 40 full runs, 16 of 40 node-match
+  runs, 0 of 40 node-plus-resharding runs and 20 of 40 oracle runs.
+  The oracle hits were on C/M (10), D/N (9) and I/R (1).
+* All 160 IOPDDL trials and 139 of 160 native XLA trials returned feasible
+  assignments. XLA missed all ten D/N and all ten I/R trials with combined
+  matching, plus one I/R oracle trial. All 160 XLA processes exited normally.
+* The 30 D/N, E/O and I/R XLA runs with combined matching exceeded 32 GiB.
+  The largest peak was 115.60 GiB. RAM allocated to the solver process
+  is independent of the graph's original memory cap.
 
 ## Recompute the tables
 
@@ -48,9 +47,9 @@ trial with every reported candidate time and independently evaluated cost.
 Rejected candidates have a null cost and a reason. The solver's final
 response can repeat an earlier checkpoint. The full vectors and raw solver
 output are retained under `crosscuts/work/runs/` when rerunning the study.
-The published results include 12,707 candidate records, including final
-responses. All passed both the integer Python evaluator and an independent
-C++ check against the contest cost tables and memory limits.
+The published results include 26,754 candidate records, including final
+responses. All passed the integer evaluator's checks against the contest
+cost tables and memory limits.
 
 ### S10
 
@@ -124,8 +123,8 @@ succeed for the median to be finite. The same rule is used for missing costs.
   report median first feasible time, time to 5× and final cost ratio over
   the complete run. The two time columns include startup and construction.
   The per-seed and median CSVs additionally record best costs at 300 and
-  600 seconds from process start (`wall_*`) and from the call to
-  MPSolver::Solve (`solve_*`). The 300-second scores come from the same
+  600 seconds from process start (`wall_*`) and from the start of
+  model export to CP-SAT (`solve_*`). The 300-second scores come from the same
   runs. The final response may arrive after the strict 600-second checkpoint.
 * IOPDDL uses eight forks, node penalties and a 12-second initial inner
   timeout. Its total budget is 60 seconds for C/M, D/N and E/O, and 120
@@ -168,10 +167,8 @@ feasibility, especially on I/R. All output plans are checked in bytes.
 
 ## Run fresh experiments
 
-The checked-in measurements used OR-Tools 9.11. The
-[original reproduction scripts](https://github.com/ti2-group/iopddl_experiments/tree/ccec8a9d6515da74f0ebde2c7079faa7d7d6e589/crosscuts)
-remain available. New XLA trials require the OR-Tools 9.12 contest runner
-from the same `jax-iopddl` wheel as the [A–Y comparison](../convergence_and_ablation_experiment/xla/README.md).
+The recorded XLA trials use the same OR-Tools 9.12 contest executable
+as the [A–Y comparison](../convergence_and_ablation_experiment/xla/README.md).
 The runner logs the start of the model export to CP-SAT for the solve clock.
 The request-based JAX solver used by Gemma stays separate.
 

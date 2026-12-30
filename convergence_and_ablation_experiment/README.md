@@ -53,12 +53,12 @@ The [input checksums](xla/benchmarks.sha256) identify the zstd archives.
 | Experiment | Reproduction | Results | Logs |
 | --- | --- | --- | --- |
 | Four contest submissions | [Competitor scripts](competitors/README.md) | [Per-run CSV](data/competitor_trials.csv) | [Morozov](data/competitor-morozov-logs.tar.gz), [Spengler and Grahn](data/competitor-uppsala-logs.tar.gz), [Aoyama](data/competitor-aoyama-logs.tar.gz), [LENS](data/competitor-lens-logs.tar.gz) |
-| OpenXLA native and segment-tree | [OpenXLA scripts](xla/README.md) | [Per-run CSV](data/xla_trials.csv), [checkpoint summary](data/xla_comparison.csv) | [Native](data/xla-native-logs.tar.gz), [segment-tree](data/xla-segment-logs.tar.gz) |
+| Native OpenXLA (OR-Tools 9.12) | [OpenXLA scripts](xla/README.md) | [Per-run CSV](data/xla_trials.csv), [checkpoint summary](data/xla_comparison.csv) | [Native logs](data/xla-native-logs.tar.gz) |
 
 The archive paths identify a solver, instance and seed. They contain full
 process logs, including stderr where it was captured separately. The competitor
 archives also include validated incumbent timestamps and costs. The OpenXLA
-archives include observed strategy vectors and per-candidate validation.
+archive includes observed strategy vectors and per-candidate validation.
 Check the downloads with `(cd convergence_and_ablation_experiment/data && sha256sum -c SHA256SUMS)`.
 
 The competitor clocks start around process launch. OpenXLA reports both its

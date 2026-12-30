@@ -15,9 +15,12 @@ cd "${SLURM_SUBMIT_DIR:?}"
 export PATH="$HOME/.local/bin:$PATH"
 export OMP_NUM_THREADS=8 OMP_DYNAMIC=FALSE OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 python=${PYTHON:-python3}
-if [[ $1 == smoke ]]; then
+if (( $# == 0 )); then
+    set -- run.py
+elif (( $# == 1 )) && [[ $1 == smoke ]]; then
     set -- smoke.py
 else
-    set -- run.py "$1"
+    echo "Usage: run.slurm [smoke]" >&2
+    exit 2
 fi
 srun --mem=0 -c 8 --cpu-bind=verbose,cores "$python" "$@"

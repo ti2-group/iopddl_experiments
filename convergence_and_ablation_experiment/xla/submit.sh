@@ -11,7 +11,7 @@ mkdir -p "$output"
 mkdir "$output/runs"
 sha256sum run.py run.slurm smoke.py submit.sh "$binary" \
   ../../lower_bounds/run.py > "$output/campaign.sha256"
-id=$(sbatch --parsable --job-name=xla-native --array="0-249%3" run.slurm native)
+id=$(sbatch --parsable --job-name=xla-native --array="0-249%3" run.slurm)
 printf 'Native array %s\n' "$id"
 report_id=$(sbatch --parsable --dependency="afterany:${id%%;*}" collect.slurm)
 printf 'Report job %s\n' "$report_id"

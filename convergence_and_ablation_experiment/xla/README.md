@@ -9,8 +9,7 @@ for the other CPU experiments. No GPU, local XLA checkout,
 Bazel build or JAX runtime is needed to run the contest executables.
 
 Run these commands from this directory. The setup wrapper checks the
-root CPU environment or installs it if missing. The checked-in results
-predate this release. Use fresh output directories for new measurements.
+root CPU environment or installs it if missing. Use a fresh output directory for each campaign.
 
 ```bash
 bash setup.sh
@@ -27,7 +26,8 @@ The smoke test checks two seeds on small graphs against exhaustive
 enumeration. The submission script checks the executable digest against
 the successful smoke job. It launches only the 250 native trials. Each
 uses eight physical cores on an exclusive Intel Xeon Platinum 8360Y node.
-At most three trials run concurrently. No hint or cutoff enters the model.
+The script defaults to three concurrent trials. The cap was raised to ten
+during the recorded campaign. No hint or cutoff enters the model.
 
 | Instances | Backend limit in seconds |
 |---|---:|
@@ -48,49 +48,54 @@ costs. Set `VALIDATOR` to an existing LENS validator to cross-check scores.
 
 The report job runs after the array finishes, even if a trial fails.
 Outputs default to `output/ortools-9.12`. Set `IOPDDL_XLA_OUT` to a new
-absolute directory for another campaign. To rebuild the report use
-`python3.12 -B report.py --native-only`.
+absolute directory for another campaign. To rebuild the report from an
+existing output directory, run `python3.12 -B report.py`.
 
-## Archived comparison with OR-Tools 9.11
+## Reproduce the archived results
 
-The [archived trials](../data/xla_trials.csv) include two sets of 250
-processes. Segment-tree runs used twice the native budget, recording both
-deadlines from a single search. The 9.12 campaign excludes that arm.
-[The original build and scripts](https://github.com/ti2-group/iopddl_experiments/tree/ccec8a9d6515da74f0ebde2c7079faa7d7d6e589/convergence_and_ablation_experiment/xla)
-remain available for reproduction. To regenerate both historical reports
-without running a solver, use an empty directory.
+The [250 trials](../data/xla_trials.csv) used the same native contest
+executable as the Crosscut runs. The binary reports CP-SAT 9.12.9999
+and matches the rc11 wheel's executable (SHA-256
+`d97708d45c6f8ad7551947a1712d4c0aa905b8ac215c72c11aa3838ed34ea333`).
+
+In 137 trials a validated assignment arrived by the process deadline,
+giving 14 instances with a finite ten-seed median. The solve clock
+excludes setup and counts 138 trials. On W, seed 1 first returned a
+valid candidate 303.33 seconds after launch and 288.41 seconds after
+the solve clock started. The paper uses the process deadline.
+
+To reproduce the two CSV files from this directory without running XLA,
+extract the archive into an empty output directory.
 
 ```bash
-export IOPDDL_XLA_OUT=/absolute/path/to/archive-output
-mkdir -p "$IOPDDL_XLA_OUT"
+export IOPDDL_XLA_OUT=$(mktemp -d)
 tar -xzf ../data/xla-native-logs.tar.gz -C "$IOPDDL_XLA_OUT"
-tar -xzf ../data/xla-segment-logs.tar.gz -C "$IOPDDL_XLA_OUT"
 python3.12 -B report.py
+cmp "$IOPDDL_XLA_OUT/trials.csv" ../data/xla_trials.csv
+cmp "$IOPDDL_XLA_OUT/comparison.csv" ../data/xla_comparison.csv
 ```
 
 ## Reading the outputs
 
-* `runs/<arm>/<instance>/<seed>/` contains launch metadata, the solver log,
+* `runs/native/<instance>/<seed>/` contains launch metadata, the solver log,
   GNU time peak RSS, process metadata, compressed observer vectors, scored
   events, the returned plan if any, and validated deadline vectors. Peak
   RSS covers construction and solve. The separate cgroup metric also includes
   cache and launcher overhead. Each is flagged at strictly greater than 32 GiB.
-* [`xla_trials.csv`](../data/xla_trials.csv) lists all 500 expected trials with solver
+* [`xla_trials.csv`](../data/xla_trials.csv) lists all 250 expected trials with solver
   status, budgets, timings, and validated checkpoint costs. `MISSING_RESULT` marks
   trials without a final `result.json`. Available timing and memory measurements
   from partial runs are retained. Empty costs mean no validated cost was recorded
   for that checkpoint.
-* [`xla_comparison.csv`](../data/xla_comparison.csv) has 25 × 3 × 2 rows. The median requires ten clean
+* [`xla_comparison.csv`](../data/xla_comparison.csv) has 50 rows, one per instance and clock. The median requires ten clean
   trials, treats missing feasible solutions as infinity, and stays blank
   unless at least six found a solution. Counts and partial best costs remain
   available. `within_one_percent` counts solutions at most 1.01 times the
   historical node-penalty median from [`xla_reference.csv`](../data/xla_reference.csv),
   which retains the S6 reference for the other instances and uses the
   [12-second node median for W](../../lagrange_baseline_experiment/results/per_instance.csv).
-  Only the reference and the resulting comparisons change. The XLA
-  observations are unchanged. `lower_bound` and `lower_bound_solver` come from the
+  `lower_bound` and `lower_bound_solver` come from the
   one-hour CP-SAT and Toulbar2 runs in [`lower_bounds/bounds.csv`](../../lower_bounds/bounds.csv).
   The same bound is shown for each checkpoint of an instance.
 * A CP-SAT OPTIMAL status applies to the converted model. For the contest,
-  use the validated cost at the requested deadline. A 2× run's final solver
-  status does not establish optimality at the 1× checkpoint.
+  use the validated cost at the requested deadline.

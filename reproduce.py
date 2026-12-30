@@ -90,10 +90,12 @@ for method, rows in c[c.phase == "full"].groupby("method"):
         print("Cutoff fix improved", (patch < m.loc[patch.index, patch.columns]).sum().sum())
         m.update(patch)
     costs[method] = m
-# Restrict the comparison before computing per-instance normalization.
-native = x.loc[x.arm == "native"]
-costs["native"] = matrix(native, "elapsed_s_1x_cost")
-print("native scored", costs["native"].count().sum(), "RSS >32 GiB", native.rss_over_32_gib.sum())
+# Score only the validated process-deadline checkpoints from the native campaign.
+assert x.arm.eq("native").all() and x.ortools.str.fullmatch(r"9\.12\.\d+", na=False).all()
+assert x.binary_sha256.notna().all() and x.binary_sha256.nunique() == 1
+assert x.status.isin(["FEASIBLE", "OPTIMAL", "NO_SOLUTION_RETURNED"]).all()
+costs["native"] = matrix(x, "elapsed_s_1x_cost")
+print("native scored", costs["native"].count().sum(), "RSS >32 GiB", x.rss_over_32_gib.sum())
 
 
 # Treat an absent result or a forbidden (10^18 sentinel) choice as a miss.
@@ -277,6 +279,9 @@ cc = root / "crosscuts/results"
 with gzip.open(cc / "convergence.jsonl.gz", "rt") as stream:
     trials = pd.DataFrame([json.loads(line) for line in stream])
 assert len(trials) == 320 and (trials.groupby(["pair", "solver", "variant"]).size() == 10).all()
+native_runs = trials[trials.solver == "xla"]
+assert len(native_runs) == 160 and native_runs.binary_sha256.eq(x.binary_sha256.iloc[0]).all()
+assert native_runs.ortools.eq(x.ortools.iloc[0]).all()
 
 
 def first_hit(r, multiple):

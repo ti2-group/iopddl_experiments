@@ -70,7 +70,8 @@ See [`lagrange_baseline_experiment/README.md`](lagrange_baseline_experiment/READ
 [Reproduction instructions](convergence_and_ablation_experiment/README.md) · [Competitor trials](convergence_and_ablation_experiment/data/competitor_trials.csv) · [OpenXLA trials](convergence_and_ablation_experiment/data/xla_trials.csv)
 
 This directory contains the convergence and ablation experiments and the
-CPU cluster runs for the four competitor implementations and both OpenXLA variants.
+CPU cluster runs for the four competitor implementations and native OpenXLA
+with OR-Tools 9.12.
 
 ### Gemma 2 27B sharding and GPU replay
 

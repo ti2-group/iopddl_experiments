@@ -41,8 +41,8 @@ def main():
         expected = exact(p)
         problem = folder / f"{name}.json"
         write_json(problem, doc)
-        for arm, seed in (("native", 43), ("native", 1457)):
-            r = execute(problem, folder / name / str(seed), arm, name, seed, 5)
+        for seed in (43, 1457):
+            r = execute(problem, folder / name / str(seed), name, seed, 5)
             assert r["native"]["status"] == "OPTIMAL" and r["encoding_logged"]
             assert r["callbacks"] > 0 and not r["invalid"] and r["peak_rss_kib"]
             assert all(e and e["cost"] == expected for e in r["checkpoints"].values())
