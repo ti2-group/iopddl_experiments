@@ -4,14 +4,12 @@
 
 Run from the repository root with Python 3.12 and [uv](https://docs.astral.sh/uv/).
 Google supplies the [25 IOPDDL instances](https://github.com/google/iopddl/tree/8a61c4359c5a330a04c8ef1780402cc254d28f29/benchmarks)
-separately. The K and S refinement checks read these graphs. Skip the first
-three commands if the inputs are already in `../benchmarks`.
+separately. The download script verifies and unpacks them in `../benchmarks/`
+(about 4.7 GiB). Rerunning it reuses existing files.
 
 ~~~bash
-git clone https://github.com/google/iopddl.git ../iopddl
-git -C ../iopddl checkout 8a61c43
-cp -R ../iopddl/benchmarks ../benchmarks
 uv sync --locked --extra plots --python 3.12
+uv run --no-sync download-benchmarks.py
 uv run --no-sync reproduce.py
 for name in medians scores gaps; do
   diff "results/$name.csv" "paper-results/$name.csv"
@@ -64,9 +62,10 @@ The following commands test the wheel, solve B, check its plan and compute an in
 bash setup-wheel.sh
 source .venv-cpu/bin/activate
 python test-wheel.py
-gzip -dc ../benchmarks/asplos-2025-iopddl-B.json.gz > B.json
-iopddl B.json 60 -j 8 -s 1 --solution-out B-plan.json
-python lower_bounds/check_plan.py B.json B-plan.json
+python download-benchmarks.py
+b=../benchmarks/asplos-2025-iopddl-B.json
+iopddl "$b" 60 -j 8 -s 1 --solution-out B-plan.json
+python lower_bounds/check_plan.py "$b" B-plan.json
 python lower_bounds/run.py B --seconds 60
 ~~~
 

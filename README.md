@@ -45,17 +45,18 @@ are separate measurements. The latter supplies the verified W starting plan
 for the lower-bound calculation.
 
 The organizers' competition results are in `iopddl_final_results.csv`.
-Download the [benchmark instances](https://github.com/google/iopddl/tree/main/benchmarks)
-to `../benchmarks` alongside this repository. For example, from the repository root
+After activating the CPU environment, download and unpack
+[Google's 25 benchmark instances](https://github.com/google/iopddl/tree/8a61c4359c5a330a04c8ef1780402cc254d28f29/benchmarks)
+from the repository root.
 
 ```bash
-curl -fL https://github.com/google/iopddl/archive/refs/heads/main.zip -o iopddl-main.zip
-unzip iopddl-main.zip 'iopddl-main/benchmarks/*'
-mv iopddl-main/benchmarks ../benchmarks
+python download-benchmarks.py
 ```
 
-The lower-bound runner reads JSON, gzip and zstd files directly. The other
-experiments may require decompressed JSON.
+The script verifies the uncompressed SHA-256 digests in `lower_bounds/config.json`
+and places both `.json` and `.json.gz` files in `../benchmarks/` (about 4.7 GiB).
+It reuses valid inputs and stops on a checksum mismatch without overwriting existing files.
+The solver reads the JSON files directly. The paired trial runner uses the gzip copies.
 
 ### Adaptive node penalties and Lagrangian bundle baseline
 
