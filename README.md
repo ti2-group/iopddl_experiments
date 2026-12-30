@@ -68,6 +68,14 @@ The [Gemma 2 experiment](gemma2_sharding_experiment/README.md) compares
 IOPDDL and native XLA CP-SAT for SFT and inference across three GPU meshes,
 with ten seeds per solver and crosscut setting and a one-GPU inference baseline. It includes Ara Slurm jobs and CSV analysis.
 
+### Crosscut analysis
+
+[Tables S10 and S11](crosscuts/results/tables.md) compare node matching,
+node and resharding matching, and oracle grouping across four benchmark
+pairs. Run `uv run --locked crosscuts/report.py` to regenerate the tables
+from the ten-seed convergence logs and certified bounds. See the
+[reproduction instructions](crosscuts/README.md) for fresh runs on Slurm.
+
 ### Lower bounds
 
 [Results](lower_bounds/bounds.csv) · [Settings by instance](lower_bounds/config.json) · [Logs](lower_bounds/logs)
