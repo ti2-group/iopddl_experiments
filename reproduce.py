@@ -90,9 +90,10 @@ for method, rows in c[c.phase == "full"].groupby("method"):
         print("Cutoff fix improved", (patch < m.loc[patch.index, patch.columns]).sum().sum())
         m.update(patch)
     costs[method] = m
-for arm, rows in x.groupby("arm"):
-    costs[arm] = matrix(rows, "elapsed_s_1x_cost")
-    print(arm, "scored", costs[arm].count().sum(), "RSS >32 GiB", rows.rss_over_32_gib.sum())
+# Restrict the comparison before computing per-instance normalization.
+native = x.loc[x.arm == "native"]
+costs["native"] = matrix(native, "elapsed_s_1x_cost")
+print("native scored", costs["native"].count().sum(), "RSS >32 GiB", native.rss_over_32_gib.sum())
 
 
 # Treat an absent result or a forbidden (10^18 sentinel) choice as a miss.
@@ -120,7 +121,7 @@ relative.to_csv(out / "scores.csv")
 z.to_csv(out / "medians.csv")
 pd.DataFrame({"median": med, "lower": lb, "gap_percent": g}).to_csv(out / "gaps.csv")
 # Preserve the four-column bound table and the two-row cost/score layout.
-columns = ["Ours", "morozov", "uppsala", "aoyama", "lens", "native", "segment"]
+columns = ["Ours", "morozov", "uppsala", "aoyama", "lens", "native"]
 with (out / "bounds-rows.tex").open("w") as f, (out / "comparison-rows.tex").open("w") as h:
     for i in letters:
         print(f"{i} & {med[i]:.2e} & {lb[i]:.2e} & {med[i] / lb[i]:.2f}" + r" \\", file=f)
@@ -135,7 +136,7 @@ with (out / "bounds-rows.tex").open("w") as f, (out / "comparison-rows.tex").ope
         print(r"\multirow{2}{*}{" + i + "} & Cost & " + " & ".join(cost) + r" \\", file=h)
         print(" & Score & " + " & ".join(score) + r" \\", file=h)
         if i != "Y":
-            print(r"\cline{1-9}", file=h)
+            print(rf"\cline{{1-{len(columns) + 2}}}", file=h)
 
 ratio = best("bundle") / node
 print("Median paired bundle/node", ratio.loc[sft].median(axis=1).round(5).to_dict())
