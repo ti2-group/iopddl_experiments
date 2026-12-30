@@ -19,7 +19,7 @@ INSTANCES = "ABCDEFGHIJKLMNOPQRSTUVWXY"
 # Across seeds rotate through all 25 before replaying a problem.
 ORDER = "APYQBXW" + "".join(i for i in INSTANCES if i not in "APYQBXW")
 ARMS = {"native": (1,), "segment": (1, 2)}
-BINARY = ROOT / ".venv/bin/jax-iopddl-contest"
+BINARY = ROOT.parents[1] / ".venv-cpu/bin/jax-iopddl-contest"
 sys.path.insert(0, str(ROOT.parents[1]))
 from lower_bounds.run import evaluate
 
@@ -130,7 +130,7 @@ def execute(problem, out, arm, instance, seed, base):
     timeout = max(limits.values())
     out.mkdir(parents=True, exist_ok=False)
     digest = hashlib.sha256(BINARY.read_bytes()).hexdigest()
-    if f"{digest}  .venv/bin/{BINARY.name}" not in (ROOT / "build.sha256").read_text().splitlines():
+    if f"{digest}  .venv-cpu/bin/{BINARY.name}" not in (ROOT.parents[1] / ".venv-cpu/solvers.sha256").read_text().splitlines():
         raise ValueError("The installed contest binary has changed since setup")
     info = dict(binary_sha256=digest,
                 instance=instance, seed=seed, arm=arm, budget_s=base, limit_s=timeout,

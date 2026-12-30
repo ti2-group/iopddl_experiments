@@ -17,22 +17,23 @@ cluster configuration.
 
 ## Run on Slurm
 
-Place the benchmark directory next to the repository (the default expected by
-the other supplement experiments), then run from this directory:
+Install the [combined CPU wheel](../README.md#requirements) at the
+repository root. Place the uncompressed JSON benchmark directory next
+to the repository or set `IOPDDL_BENCHMARK_DIR` to an absolute path.
+Run from this directory with Slurm, GNU timeout and GNU time.
 
 ```bash
 bash submit.sh
 ```
 
-Set `IOPDDL_BENCHMARK_DIR` to use another benchmark location. On Draco the
-submission script extracts the exact published Linux solver executable from
-`../solver/bin/iopddl.zip` and verifies its SHA-256 checksum before submitting
-the jobs. Slurm, `unzip`, GNU `timeout`, and GNU `time` are required. See the
-solver README if you prefer to compile the executable from source.
+Both methods run the same installed executable. The submitter records
+its checksum and checks it on every task. Fresh outputs are under `work/`.
+To repeat collection run `python3 summarize.py --work`. The published
+archive and its checksums remain available for the historical comparison.
 
 The evaluation and dependent summary job IDs are printed by `submit.sh`. Raw
-logs are stored below `raw/`; compact reproducibility data is written to
-`results/`:
+logs are stored below `work/raw/`; compact reproducibility data is written to
+`work/results/`:
 
 - `per_run.csv`: final feasible cost and time for every method/instance/seed;
 - `per_instance.csv`: aggregate final-cost statistics;

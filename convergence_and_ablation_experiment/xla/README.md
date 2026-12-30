@@ -3,23 +3,21 @@
 ## Run the OR-Tools 9.12 comparison
 
 Use Linux x86-64, CPython 3.12, uv, Slurm, zstd, GNU time and timeout.
-One [jax-iopddl 0.1.0rc9 wheel](https://github.com/ti2-group/jax-iopddl/tree/15428adc01a7fb3004eae752ff84e1734b3f4d9d/integrations/contest)
+One [jax-iopddl 0.1.0rc10 wheel](https://github.com/ti2-group/jax-iopddl/tree/main/integrations/contest)
 supplies both CPU executables. Use the same wheel
-for [Crosscuts](../../crosscuts/README.md). No GPU, local XLA checkout,
+for the other CPU experiments. No GPU, local XLA checkout,
 Bazel build or JAX runtime is needed to run the contest executables.
 
 Run these commands from this directory in a fresh checkout. Supply the
-wheel and the original compressed benchmarks. The Draco build uses the
-unchanged rc8 static solver with SHA-256
-`586d1c4fc634cbc3235d54c68ad6a74704204aeb8597ecd1fea2d706f72c3d4c`.
-The tested wheel has SHA-256
-`18e2aefffe14669c7b76561ccf28c9eae18c61af54eceb34445b0e06007709cc`.
-Locally rebuilt wheels may have a different digest. Skip setup if Crosscuts already installed the wheel here.
+wheel and the original compressed benchmarks. Skip setup if you have already installed the combined wheel
+at the repository root. The ongoing 9.12 measurements used the contest
+executable from rc9 (SHA-256 `d97708d45c6f8ad7551947a1712d4c0aa905b8ac215c72c11aa3838ed34ea333`).
+The combined rc10 build can reuse that same executable.
 
 ```bash
 export PYTHON=$(command -v python3.12)
 export BENCHMARKS=/absolute/path/to/benchmarks
-bash setup.sh /path/to/jax_iopddl-0.1.0rc9-cp312-cp312-linux_x86_64.whl
+bash setup.sh /path/to/jax_iopddl-0.1.0rc10-cp312-cp312-manylinux_2_28_x86_64.whl
 manifest=$PWD/benchmarks.sha256
 (cd "$BENCHMARKS" && sha256sum -c "$manifest")
 "$PYTHON" -B -m unittest -v test_design

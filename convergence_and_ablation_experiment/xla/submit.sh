@@ -1,9 +1,8 @@
 #!/bin/bash
 # Run from a fresh experiment directory after a successful smoke test.
 set -euo pipefail
-test -f build.sha256
-sha256sum --quiet -c build.sha256
-binary=.venv/bin/jax-iopddl-contest
+bash setup.sh
+binary=../../.venv-cpu/bin/jax-iopddl-contest
 digest=$(sha256sum "$binary" | cut -d' ' -f1)
 grep -qx "Native 9.12 passed $digest" "check-${1:?smoke job id}.log"
 mkdir -p logs

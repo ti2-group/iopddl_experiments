@@ -20,4 +20,4 @@ if [[ $1 == smoke ]]; then
 else
     set -- run.py "$1"
 fi
-srun -c 8 --cpu-bind=verbose,cores "$python" "$@"
+srun --mem=0 -c 8 --cpu-bind=verbose,cores "$python" "$@"

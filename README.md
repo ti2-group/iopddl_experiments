@@ -2,9 +2,29 @@
 
 ## Requirements
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run
-`uv sync --locked` from the repository root. For the plotting notebook, also
-install LaTeX and run `uv sync --locked --extra plots`.
+For the combined CPU experiments use Linux x86-64, CPython 3.12 and
+[uv](https://docs.astral.sh/uv/getting-started/installation/). From the
+repository root, install the [jax-iopddl wheel](https://github.com/ti2-group/jax-iopddl)
+once in a separate environment.
+
+```bash
+bash setup-wheel.sh /path/to/jax_iopddl-0.1.0rc10-cp312-cp312-manylinux_2_28_x86_64.whl
+source .venv-cpu/bin/activate
+python test-wheel.py
+python lower_bounds/run.py --show
+```
+
+This installs both solver executables and the `_toulbar` extension from
+one wheel, plus Python OR-Tools 9.12.4544 for the independent CP-SAT
+lower bounds. The setup checks each component and records the binary
+checksums. Run the scripts with this environment's `python`. Use a fresh
+checkout to switch wheels. Keep `iopddl-toulbar` out of this environment
+because both distributions provide the same Python module.
+
+The locked standalone setup (`uv sync --locked`), plotting notebook
+(`uv sync --locked --extra plots` and LaTeX) and Gemma GPU environment
+remain available separately. The contest competitor programs still
+require their own upstream builds.
 
 ## Experiments
 
@@ -23,7 +43,7 @@ experiments may require decompressed JSON.
 
 ### Adaptive node penalties and Lagrangian bundle baseline
 
-`lagrange_baseline_experiment` contains the  comparison between the
+`lagrange_baseline_experiment` contains the comparison between the
 adaptive node-penalty method and the Lagrangian proximal-bundle baseline. 
 
 See `lagrange_baseline_experiment/README.md` for reproduction instructions.
@@ -75,6 +95,13 @@ or `IOPDDL_BENCHMARK_DIR` to change the input directory. New logs go to
 `lower_bounds/runs/`. Use `--output DIR` to keep repetitions separate.
 
 #### Toulbar2 installation
+
+With the combined wheel installed, use `.venv-cpu/bin/python lower_bounds/run.py B`
+or `.venv-cpu/bin/python lower_bounds/run.py --all --slurm`. This uses the
+extension in the same environment as the solvers. The commands using
+`uv run --locked` in this section refer to the standalone alternative.
+
+#### Standalone extension for other platforms
 
 Run `uv sync --locked` from the repository root. On CPython 3.12 and 3.13
 for Linux (glibc 2.26+) and macOS (12+), uv installs the matching x86-64

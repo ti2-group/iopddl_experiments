@@ -5,8 +5,8 @@
 #SBATCH --mem=32G
 #SBATCH --time=00:08:00
 #SBATCH --array=0-499%48
-#SBATCH --output=slurm/run-%A_%a.out
-#SBATCH --error=slurm/run-%A_%a.err
+#SBATCH --output=work/slurm/run-%A_%a.out
+#SBATCH --error=work/slurm/run-%A_%a.err
 
 set -uo pipefail
 cd "$SLURM_SUBMIT_DIR"
@@ -34,7 +34,9 @@ export NUMEXPR_NUM_THREADS=1
 
 benchmark_dir="${IOPDDL_BENCHMARK_DIR:-$PWD/../../benchmarks}"
 benchmark="$benchmark_dir/asplos-2025-iopddl-${instance}.json"
-binary="$PWD/build/iopddl"
+binary="${IOPDDL_BINARY:?}"
+sha256sum --quiet -c work/solver.sha256 || exit 1
+cd work
 out_dir="$PWD/raw/$config/$instance"
 status_dir="$PWD/status/$config/$instance"
 mkdir -p "$out_dir" "$status_dir" tmp slurm
