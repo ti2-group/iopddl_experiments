@@ -22,7 +22,7 @@
     "T": {"solver": "toulbar", "plan_seed": 43, "solver_seed": 201105, "mode": "trws", "iterations": 10000, "hard_rows": []},
     "U": {"solver": "toulbar", "plan_seed": 43, "solver_seed": 400562, "mode": "vac", "hard_rows": []},
     "V": {"solver": "cp_sat", "plan_seed": 1, "solver_seed": 1, "workers": 24},
-    "W": {"solver": "toulbar", "plan_seed": 2468, "solver_seed": 300204, "mode": "triangle", "hard_rows": []},
+    "W": {"solver": "toulbar", "plan_seed": 9876, "solver_seed": 300204, "mode": "triangle", "hard_rows": []},
     "X": {"solver": "toulbar", "plan_seed": 2468, "solver_seed": 100010, "mode": "vac", "hard_rows": []},
     "Y": {"solver": "toulbar", "plan_seed": 5432, "solver_seed": 300161, "mode": "chain", "iterations": 2000, "hard_rows": []}
   },
@@ -49,7 +49,7 @@
     "T": {"cost": 671305744606, "sha256": "e4e86564d01a2d8512f7e5e1f8dc8ba71273e962e8cdda0c5079e3ca7a33f244", "plan_sha256": "9bba01370de0cc88268754446eb973d0f61645350538da96b47d178746e8e630"},
     "U": {"cost": 2443995952, "sha256": "3c547ae001709ce6c11914edbc8852224702891d4960b6862e771be2d5aff194", "plan_sha256": "300176ff8c9b88018107eabb0b6ab310948c910ff70d9e92211289b79658a2a8"},
     "V": {"cost": 1617084, "sha256": "6b66b5ecb3b0cb031208459c7abe59a204fa60e89d5324913567a8ac254f020b", "plan_sha256": "d9739896d73e17920d808b19d196f972cabfe57589a01738e9b8b8e3dc033393"},
-    "W": {"cost": 12232848147582, "sha256": "e86242dffd536ae82d35c51c5011956352f1c6b53eafa6fb0701cd1688dcf727", "plan_sha256": "df2ece4b4b8e3433ced0ee5a8fa4c68900e320cb89676c4a745c9272aed60cab"},
+    "W": {"cost": 12404132334145, "sha256": "e86242dffd536ae82d35c51c5011956352f1c6b53eafa6fb0701cd1688dcf727", "plan_sha256": "3d1ef379fc668638e96c5b24acf3ab858cfa9f6c1371a6bf5880a51975c257f8"},
     "X": {"cost": 278109753175, "sha256": "0695b43bc5892f3bbaaf4025707412377abad016c5df7b450d0b41d15ac44aa3", "plan_sha256": "e391918057d6eb3e4a7eeea5c5a1b4ccf754c57470ff17cafd7348f926738c08"},
     "Y": {"cost": 595085773411, "sha256": "eb72d5f7d936f46c39828ab0abbe26e589c8170ed76527552c5c1b730f6615d8", "plan_sha256": "d3131eb2ba01821da41b9eb7cc0a8f5b5ed4bab1a49db2b3391c0335c1892539"}
   },
