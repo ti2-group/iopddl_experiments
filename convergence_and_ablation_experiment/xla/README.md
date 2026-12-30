@@ -3,13 +3,18 @@
 ## Run the OR-Tools 9.12 comparison
 
 Use Linux x86-64, CPython 3.12, uv, Slurm, zstd, GNU time and timeout.
-One `jax-iopddl` wheel supplies both CPU executables. Use the same wheel
+One [jax-iopddl 0.1.0rc9 wheel](https://github.com/ti2-group/jax-iopddl/tree/15428adc01a7fb3004eae752ff84e1734b3f4d9d/integrations/contest)
+supplies both CPU executables. Use the same wheel
 for [Crosscuts](../../crosscuts/README.md). No GPU, local XLA checkout,
 Bazel build or JAX runtime is needed to run the contest executables.
 
 Run these commands from this directory in a fresh checkout. Supply the
-wheel built from the matching jax-iopddl source and the original compressed
-benchmarks. Skip setup if Crosscuts already installed the wheel here.
+wheel and the original compressed benchmarks. The Draco build uses the
+unchanged rc8 static solver with SHA-256
+`586d1c4fc634cbc3235d54c68ad6a74704204aeb8597ecd1fea2d706f72c3d4c`.
+The tested wheel has SHA-256
+`18e2aefffe14669c7b76561ccf28c9eae18c61af54eceb34445b0e06007709cc`.
+Locally rebuilt wheels may have a different digest. Skip setup if Crosscuts already installed the wheel here.
 
 ```bash
 export PYTHON=$(command -v python3.12)
