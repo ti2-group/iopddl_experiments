@@ -1,0 +1,2 @@
+# The archived summary CSVs use CRLF.
+results/*.csv whitespace=cr-at-eol
