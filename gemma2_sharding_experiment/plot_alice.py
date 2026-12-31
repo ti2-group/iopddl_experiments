@@ -67,25 +67,10 @@ def read_csv(path):
     return groups
 
 
-def swarm_positions(ax, center, points, diameter=10):
-    """Use display coordinates to keep nearby points legible, including exact ties."""
-    transform = ax.transData
-    placed = []
-    for seed, value in sorted(points, key=lambda p: (p[1], p[0])):
-        x, y = transform.transform((center, value))
-        candidates = [0.0]
-        for offset, other_y in placed:
-            dy = y - other_y
-            if abs(dy) < diameter:
-                dx = math.sqrt(diameter * diameter - dy * dy) + 0.1
-                candidates += [offset - dx, offset + dx]
-        offset = min(
-            (dx for dx in candidates if all(math.hypot(dx - ox, y - oy) >= diameter
-                                             for ox, oy in placed)),
-            key=lambda dx: (abs(dx), dx),
-        )
-        placed.append((offset, y))
-        yield seed, transform.inverted().transform((x + offset, y))[0], value
+def seed_positions(seeds):
+    """Fixed lanes preserve the solver/seed pairing even when rankings change."""
+    pitch = min(.15, .78 / max(1, len(seeds) - 1))
+    return {seed: (index - (len(seeds) - 1) / 2) * pitch for index, seed in enumerate(seeds)}
 
 
 def plot(groups, output_dir):
@@ -98,7 +83,7 @@ def plot(groups, output_dir):
     grey = "#536276"
     fig.text(.10, .956, "Gemma 2 27B   /   V100 sharding", fontsize=22, color=ink,
              weight="bold", va="center")
-    fig.text(.10, .923, f"{len(seeds)} seeds per solver   ·   Each point is one seed at a search budget"
+    fig.text(.10, .923, f"{len(seeds)} seeds per solver   ·   Read straight down for the same solver, checkpoint and seed"
              "   ·   Times in seconds", fontsize=11, color=grey)
     handles = [
         Line2D([], [], marker="o", linestyle="", color=COLORS[solver], label=label, markersize=7)
@@ -110,13 +95,13 @@ def plot(groups, output_dir):
                               color=ink, label="Alternate preallocation"))
     fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(.98, .97),
                ncol=len(handles), frameon=False, fontsize=10)
-    diameter = 11 if len(seeds) <= 5 else 6.7
-    size = 29 if len(seeds) <= 5 else 11
+    offsets = seed_positions(seeds)
+    size = 29 if len(seeds) <= 5 else 12
+    pairs = []
     for mesh, top in [(4, .845), (8, .426)]:
         fig.text(.10, top+.033, f"{mesh} V100 GPUs", color=ink, weight="bold", fontsize=14)
         fig.text(.205, top+.033, "Single host" if mesh == 4 else "Two hosts, four GPUs each",
                  color=grey, fontsize=10)
-        ncols = 3 if mesh == 4 else 4
         for col, (workload, title) in enumerate(WORKLOADS.items()):
             if (mesh, workload) not in PANEL_KEYS:
                 continue
@@ -126,8 +111,10 @@ def plot(groups, output_dir):
                           for p in groups[count, workload, solver, cut]
                           for f in (1, 2) if p[f] is not None]
             for field, label in [(1, "Solver\nobjective"), (2, "Measured\nGPU time")]:
-                bottom = top - .147 - (field-1)*.172
-                ax = fig.add_axes([left, bottom, .199, .137])
+                bottom = top - .156 - (field-1)*.163
+                ax = fig.add_axes([left, bottom, .199, .146])
+                if field == 1:
+                    objective_axis = ax
                 ax.set_xlim(-.52, len(POSITIONS)-.48)
                 ax.set_xticks(range(len(LABELS)), LABELS)
                 ax.tick_params(labelbottom=field == 2, labelsize=8, length=0, pad=5, colors=grey)
@@ -136,7 +123,12 @@ def plot(groups, output_dir):
                 ax.set_axisbelow(True)
                 ax.spines[["top", "left", "right"]].set_visible(False)
                 ax.spines["bottom"].set_color("#bcc8d6")
-                ax.axvline(.5, color="#ccd5df", lw=.9)
+                for loc in range(len(POSITIONS)):
+                    if loc < len(POSITIONS)-1:
+                        ax.axvline(loc+.5, color="#c0ccdb" if not loc else "#e1e6ee", lw=.65)
+                    # Keep an empty lane when the corresponding GPU timing is missing.
+                    for offset in offsets.values():
+                        ax.axvline(loc+offset, color="#a6b6c9", alpha=.17, lw=.42, zorder=0)
                 if col == 0:
                     fig.text(.023, bottom+.068, label, size=11, color=ink, va="center",
                              weight="bold", linespacing=1.35)
@@ -160,6 +152,20 @@ def plot(groups, output_dir):
                 ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
                 for loc, (solver, cut) in enumerate(POSITIONS):
                     data = groups[mesh, workload, solver, cut]
+                    if field == 2:
+                        for seed, objective, runtime, fraction in sorted(data):
+                            # Convert both data coordinates through the exact transforms used in the PNG.
+                            x = loc + offsets[seed]
+                            def coord(axis, value):
+                                return fig.transFigure.inverted().transform(axis.transData.transform((x, value)))
+                            xx = coord(ax, low)[0] * 1800
+                            y1 = None if objective is None else (1-coord(objective_axis, objective)[1])*1360
+                            y2 = None if runtime is None else (1-coord(ax, runtime)[1])*1360
+                            width = .199*1800/6.04*min(.15, .78/max(1, len(seeds)-1))
+                            method = "IOPDDL" if solver == "iopddl" else "CP-SAT"
+                            label_text = f"{mesh} GPUs · {title} · {method} {cut//60} min · seed {seed}"
+                            pairs.append([label_text, xx, y1, y2, (1-top+.01)*1360, (1-bottom)*1360,
+                                          width, objective, runtime, fraction])
                     points = [(p[0], p[field]) for p in data if p[field] is not None]
                     if not points:
                         ax.text(loc, .04, "—", color=grey, ha="center",
@@ -170,22 +176,23 @@ def plot(groups, output_dir):
                                 va="bottom", fontsize=7, transform=ax.get_xaxis_transform())
                     mid = median(v for _, v in points)
                     ax.plot([loc-.41, loc+.41], [mid]*2, lw=1.35, color=ink, zorder=2)
-                    for seed, x, value in swarm_positions(ax, loc, points, diameter):
+                    for seed, value in points:
+                        x = loc + offsets[seed]
                         ax.scatter(x, value, marker=SEEDS[seed], s=size, color=COLORS[solver],
                                    edgecolor="white", linewidth=.3, zorder=3)
                         if field == 2 and any(p[0] == seed and p[3] != .90 for p in data):
                             ax.scatter(x, value, marker="o", s=size*3.1, facecolors="none",
                                        edgecolor=ink, linewidth=1, zorder=4)
-        if ncols == 3:
+        if mesh == 4:
             fig.text(.775, top-.026, "Reading the swarms", weight="bold", color=ink, size=12)
-            fig.text(.775, top-.05, "The upper row shows the solver score\n"
-                     "with the graph constant removed.\n"
-                     "The lower row shows the median of\n"
-                     "five synchronized GPU measurements.\n\n"
-                     "Both rows use the same scale for each\n"
-                     "workload across the two meshes.\n"
-                     "Missing timings are omitted. Counts\n"
-                     "mark groups with fewer observations.\n\n"
+            fig.text(.775, top-.05, "Every solver and budget has a column.\n"
+                     "Within it, seeds run left to right in the\n"
+                     "same order above and below.\n\n"
+                     "The top row shows the objective with\n"
+                     "the graph constant removed.\n"
+                     "Below is the median of five GPU timings.\n\n"
+                     "Each workload uses one seconds scale.\n"
+                     "An empty lane means no measurement.\n"
                      "The long prompt runs on eight GPUs only.",
                      va="top", fontsize=10, color=grey, linespacing=1.42)
     handles = [Line2D([], [], linestyle="", marker=SEEDS[k], color=grey, label=f"Seed {k}",
@@ -194,6 +201,8 @@ def plot(groups, output_dir):
                ncol=len(seeds), frameon=False, fontsize=9, columnspacing=1.6)
     for extension in ("pdf", "png"):
         fig.savefig(output_dir / f"alice-swarm.{extension}", dpi=200)
+    from paired_view import write_view
+    write_view(output_dir / "alice-swarm", pairs)
     plt.close(fig)
 
 
