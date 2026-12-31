@@ -19,7 +19,6 @@ WORKLOADS = {
 ALL_WORKLOADS = WORKLOADS["8"]
 OUTPUT_TOKENS = 32
 SEEDS = range(1, 11)
-PILOT_SEEDS = (1, 2, 3)
 CP_SAT_CHECKPOINTS = (300, 600, 900, 1800, 3600)
 HERE = Path(__file__).resolve().parent
 
@@ -46,7 +45,7 @@ def checkpoints(workload, solver, *, mesh=None):
     return CP_SAT_CHECKPOINTS if solver == "cp_sat" else (300,)
 
 
-def case_iter(*, arms=("exact",), seeds=PILOT_SEEDS):
+def case_iter(*, arms=("exact",), seeds=SEEDS):
     for mesh in MESHES:
         for workload in WORKLOADS[mesh]:
             for arm in arms:

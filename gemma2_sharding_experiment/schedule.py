@@ -31,7 +31,9 @@ def task_batches(stage, mesh=None, *, workloads=ALL_WORKLOADS, meshes=MESHES, so
         return list(batched(cases, REPLAY_BATCH_SIZE))
     cases_with_budget = ((case, checkpoints(case.workload, case.solver, mesh=case.mesh)[-1]) for case in cases)
     if stage == "solve-long":
-        return [(case,) for case, budget in cases_with_budget if budget == 3600]
+        long_cases = (case for case, budget in cases_with_budget if budget == 3600)
+        return [batch for _, seeds in groupby(long_cases, key=lambda case: (case.mesh, case.workload))
+                for batch in batched(seeds, 3)]
     if stage == "solve-extended":
         return list(batched((case for case, budget in cases_with_budget if budget == 1800),
                             EXTENDED_SOLVE_BATCH_SIZE))
@@ -109,7 +111,7 @@ def submit(args, selection, replay_nodes):
     long_total = sum(long_counts.values())
     extended_total = sum(extended_counts.values())
     total = len(meshes) + long_total + extended_total + short_count + sum(replay_counts.values())
-    print(f"Planned Slurm tasks: {total} ({long_total} individual long solves, "
+    print(f"Planned Slurm tasks: {total} ({long_total} packed long-solve jobs, "
           f"{extended_total} packed extended-solve jobs, {short_count} packed short-solve jobs)")
     prepare = queue("prepare", "prepare", [*cpu, "--time=00:45:00"], len(meshes), 1)
     solve_flags = [*cpu, "--kill-on-invalid-dep=yes", f"--dependency=afterok:{prepare}"]
@@ -120,7 +122,7 @@ def submit(args, selection, replay_nodes):
     for mesh in meshes:
         solves = []
         if long_counts[mesh]:
-            solves.append(queue(f"solve-long{mesh}", "solve-long", [*solve_flags, "--time=01:35:00"],
+            solves.append(queue(f"solve-long{mesh}", "solve-long", [*solve_flags, "--time=03:40:00"],
                                 long_counts[mesh], args.solve_parallelism, mesh))
         if extended_counts[mesh]:
             solves.append(queue(f"solve-extended{mesh}", "solve-extended", [*solve_flags, "--time=02:30:00"],

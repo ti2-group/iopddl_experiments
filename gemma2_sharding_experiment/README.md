@@ -1,6 +1,6 @@
 # Gemma 2 27B sharding on V100
 
-The Alice pilot compares IOPDDL and the OR-Tools CP-SAT solver bundled with XLA. Each mesh and workload uses the same fixed INT8 Gemma 2 27B checkpoint and one calibrated cost model per solver pair.
+The Alice benchmark compares IOPDDL and the OR-Tools CP-SAT solver bundled with XLA. Each mesh and workload uses the same fixed INT8 Gemma 2 27B checkpoint and one calibrated cost model per solver pair.
 
 | Mesh | Placement | Inference prompt lengths | SFT |
 |---|---|---|---|
@@ -36,13 +36,13 @@ python3.12 gemma2_sharding_experiment/prepare_gemma.py --check "$MODEL"
 
 ## Plan and replay
 
-Start with seeds 1–3, exact crosscuts and the same 14 GiB solver and compiled-memory caps on both meshes. IOPDDL uses eight forks and a 300-second limit. CP-SAT uses eight workers, with checkpoints at 300, 600, 900, 1,800 and 3,600 seconds from the native search clock. The final cutoff is the CP-SAT search limit. Replays use the lowest validated feasible objective published by each cutoff. Keep missing checkpoints and failed builds in the trial table.
+Use seeds 1–10, exact crosscuts and the same 14 GiB solver and compiled-memory caps on both meshes. IOPDDL uses eight forks and a 300-second limit. CP-SAT uses eight workers, with checkpoints at 300, 600, 900, 1,800 and 3,600 seconds from the native search clock. The final cutoff is the CP-SAT search limit. Replays use the lowest validated feasible objective published by each cutoff. Keep missing checkpoints and failed builds in the trial table.
 
 Run the CPU submission from the repository root. It requests exclusive `b_standard` nodes with 48 CPUs and all memory (`--mem=0`). Use the same allocation flags for offline compilation.
 
 ```bash
 /shared/alice-venv/bin/python gemma2_sharding_experiment/schedule.py submit \
-  --run /shared/alice-pilot --checkpoint "$MODEL"
+  --run /shared/alice-ten --checkpoint "$MODEL"
 ```
 
 Use a new run directory for changed workload selections or model inputs. `--mesh`, `--workload` and `--solver` can select subsets. The CPU exporter saves the priced graph and native request through `Optimizer.export`. `ShardingProblem.solve` retains each validated incumbent with its publication timestamp, raw objective, memory bound and assignment. Match each replay to the frozen graph, plan and model digests.
@@ -56,7 +56,7 @@ export ALICE_ENV=/shared/alice-venv
 export ALICE_REPO=/shared/iopddl_experiments
 driver="$ALICE_REPO/gemma2_sharding_experiment/replay_alice.py"
 rank_wrapper="$ALICE_REPO/gemma2_sharding_experiment/bind-alice-rank.sh"
-trial=(--run /shared/alice-pilot --checkpoint "$MODEL" --mesh 8 \
+trial=(--run /shared/alice-ten --checkpoint "$MODEL" --mesh 8 \
   --workload inference-medium --solver cp_sat --seed 1 --cutoff 900)
 compile_flags=(--cache /shared/volta-autotune/synchronized-v100.textproto)
 
@@ -91,7 +91,7 @@ For four GPUs, use `--mesh 4`, `--nodes=1` and `--ntasks=4`. Verify that the ran
 Inference uses three warmups and five measured requests. SFT uses two warmups and five measured steps from the same initial state. Input placement and verification are outside the timer. The collector uses the median of the five slowest-rank samples. It preserves every checkpoint's association with the exact measured assignment and the measured token references.
 
 ```bash
-"$ALICE_ENV/bin/python" "$driver" collect --run /shared/alice-pilot --output /shared/alice-pilot/results.csv
+"$ALICE_ENV/bin/python" "$driver" collect --run /shared/alice-ten --output /shared/alice-ten/results.csv
 ```
 
 The standalone `measure.py` is the earlier single-process live compilation driver. Its optional single-A6000 reference mode is separate from the V100 pilot.
@@ -104,9 +104,9 @@ The plot input has columns `mesh,workload,solver,seed,checkpoint,objective_ns,me
 
 ```bash
 uv run --locked --extra plots python gemma2_sharding_experiment/plot_alice.py \
-  /shared/alice-pilot/results.csv --out-dir /shared/alice-pilot/plots
+  /shared/alice-ten/results.csv --out-dir /shared/alice-ten/plots
 ```
 
-The distributed replay collector produces those columns directly. Use `analyze.py --pilot RUN --output results.csv` for the older single-process timing records. The plot command creates objective and runtime swarms in PNG and PDF, with one marker per seed and budget. Axes are shared across meshes within each workload for a meaningful comparison.
+The distributed replay collector produces those columns directly. Use `analyze.py --pilot RUN --output results.csv` for the older single-process timing records. The plot command writes a single figure as `alice-swarm.png` and `alice-swarm.pdf`. Each workload shows its solver objective directly above its measured GPU time. Both metrics and both meshes use the same vertical scale within a workload. The input may also contain a subset of seeds, including the original three-seed pilot.
 
 The earlier [paper trials](results/gemma.csv) and [extended two-device SFT searches](results/gemma-sft2-extended.csv) remain available. They used different fixtures and topologies. Their reproduction instructions are available at [the archived revision](https://github.com/ti2-group/iopddl_experiments/tree/ba0dff42b313322cbeeaee30edbf6198d3faf568/gemma2_sharding_experiment).

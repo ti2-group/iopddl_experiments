@@ -14,7 +14,7 @@ import statistics
 import sys
 import time
 
-from experiment import (BUDGETS, HERE, MESHES, PILOT_SEEDS, SOLVERS,
+from experiment import (BUDGETS, HERE, MESHES, SEEDS, SOLVERS,
                         WORKLOADS, case_iter, checkpoints, configure_runtime, price_path,
                         read, save, trial_dir, workload_dir)
 from verify_alice import references
@@ -370,7 +370,7 @@ def main():
         cmd.add_argument("--mesh", choices=MESHES, required=True)
         cmd.add_argument("--workload", choices=WORKLOADS["8"], required=True)
         cmd.add_argument("--solver", choices=SOLVERS, required=True)
-        cmd.add_argument("--seed", type=int, choices=PILOT_SEEDS, required=True)
+        cmd.add_argument("--seed", type=int, choices=SEEDS, required=True)
         cmd.add_argument("--cutoff", type=int, required=True)
         cmd.add_argument("--checkpoint", type=Path, required=True)
         if name in ("compile", "tune"):

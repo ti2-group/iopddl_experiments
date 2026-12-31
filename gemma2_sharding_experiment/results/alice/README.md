@@ -20,19 +20,13 @@ The table compares the 300-second IOPDDL budget and the 3,600-second CP-SAT cuto
 | 8 | 2,048 tokens | 4.204 | 3.721 | 4.204 | 3.732 |
 | 8 | 8,160 tokens | 11.785 | 11.460 | 11.790 | 10.828 |
 
-## Solver objective
+## Solver objective and measured GPU time
 
-![Swarm plot of normalized solver scores](solver-objective-swarm.png)
+![Combined swarms with solver objectives directly above measured GPU times](alice-swarm.png)
 
-[Vector PDF](solver-objective-swarm.pdf)
-
-## Measured GPU time
+[Vector PDF](alice-swarm.pdf)
 
 The ring marks the 10-minute eight-GPU SFT checkpoint for CP-SAT seed 2. Two standard attempts ran out of NCCL memory during initialization. Reducing the JAX preallocation from 90% to 87% let the same serialized executable run. Its measurement is included and flagged in the CSV. The five-minute seed 3 checkpoint has no GPU time because the compiled executable exceeded device capacity.
-
-![Swarm plot of measured GPU time](gpu-time-swarm.png)
-
-[Vector PDF](gpu-time-swarm.pdf)
 
 ## Greedy output stability
 
