@@ -5,20 +5,22 @@ import shutil
 from pathlib import Path
 from typing import NamedTuple
 
-MESHES = {"2": (2,), "4": (1, 4), "8": (2, 4)}
-BUDGETS = {"2": 43 << 30, "4": 14 << 30, "8": 14 << 30}
-GPU_BUDGETS = {**BUDGETS, "1": 51_527_024_640, "2": 51_527_024_640}
+MESHES = {"4": (1, 4), "8": (2, 4)}
+BUDGETS = dict.fromkeys(MESHES, 14 << 30)
+GPU_BUDGETS = {**BUDGETS, "1": 51_527_024_640}
 ARMS = ("untied", "exact")
 SOLVERS = ("iopddl", "cp_sat")
+PROMPT_LENGTHS = {"inference-short": 512, "inference-medium": 2048, "inference-long": 8160}
 WORKLOADS = {
-    "1": ("inference-short", "inference-long"),
-    "2": ("sft", "inference-short", "inference-long"),
-    "4": ("sft", "inference-short"),
-    "8": ("sft", "inference-short", "inference-long"),
+    "1": tuple(PROMPT_LENGTHS),
+    "4": ("sft", "inference-short", "inference-medium"),
+    "8": ("sft", *PROMPT_LENGTHS),
 }
-PROMPT_LENGTHS = {"inference-short": 512, "inference-long": 8160}
+ALL_WORKLOADS = WORKLOADS["8"]
 OUTPUT_TOKENS = 32
 SEEDS = range(1, 11)
+PILOT_SEEDS = (1, 2, 3)
+CP_SAT_CHECKPOINTS = (300, 600, 900, 1800, 3600)
 HERE = Path(__file__).resolve().parent
 
 
@@ -41,21 +43,15 @@ class Case(NamedTuple):
 
 
 def checkpoints(workload, solver, *, mesh=None):
-    if solver != "cp_sat":
-        return (300,)
-    if workload == "sft":
-        return (300, 900, 1800, 3600) if mesh == "2" else (300, 1800, 3600)
-    if mesh == "8":
-        return (60, 120, 300, 900, 1800)
-    return (300,)
+    return CP_SAT_CHECKPOINTS if solver == "cp_sat" else (300,)
 
 
-def case_iter():
+def case_iter(*, arms=("exact",), seeds=PILOT_SEEDS):
     for mesh in MESHES:
         for workload in WORKLOADS[mesh]:
-            for arm in ARMS:
+            for arm in arms:
                 for solver in SOLVERS:
-                    for seed in SEEDS:
+                    for seed in seeds:
                         yield Case(mesh, workload, arm, solver, seed)
 
 
@@ -69,12 +65,17 @@ def trial_dir(run, mesh, arm, solver, seed, workload="sft"):
     return workload_dir(run, mesh, workload) / arm / solver / str(seed)
 
 
-def optimizer_for(mesh, arm="untied"):
+def price_path(mesh, workload):
+    kind = "sft" if workload == "sft" else "inference"
+    return HERE / "alice-prices" / f"{kind}-{mesh}.json"
+
+
+def optimizer_for(mesh, arm="exact", *, workload="sft", model_path=None):
     import jax_iopddl as io
 
     if not hasattr(io, "ShardingProblem"):
         raise RuntimeError("Install the matching jax-iopddl staged API wheel bundle")
-    calibration = io.CostModel.load(HERE / f"cost-model-{mesh}.json")
+    calibration = io.CostModel.load(model_path or price_path(mesh, workload))
     return io.Optimizer(cost_model=calibration, memory_budget=BUDGETS[mesh],
                         crosscuts="exact" if arm == "exact" else False, refine="never")
 
