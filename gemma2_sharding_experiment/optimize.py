@@ -5,6 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 import socket
+import sys
 
 from experiment import (ARMS, MESHES, SEEDS, SOLVERS, WORKLOADS, checkpoints, configure_runtime, price_path, read,
                         optimizer_for, save, trial_dir, workload_dir)
@@ -38,6 +39,10 @@ def prepare(args):
             save(base / "inputs.json", {"checkpoint_config": checkpoint_hash(args.checkpoint),
                                         "crosscut_count": len(problem.crosscuts),
                                         "normalization_ns": problem.objective_offset,
+                                        "gemma_source_sha256": hashlib.sha256(
+                                            Path(__file__).with_name("gemma.py").read_bytes()).hexdigest(),
+                                        "wheel_manifest_sha256": hashlib.sha256(
+                                            (Path(sys.prefix) / "alice-wheel-sha256.txt").read_bytes()).hexdigest(),
                                         "prompt_sha256": refs.get(workload, {}).get("prompt_fixture_sha256"),
                                         "cost_model_sha256": hashlib.sha256(
                                             price_path(args.mesh, workload).read_bytes()).hexdigest()})

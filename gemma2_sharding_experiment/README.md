@@ -43,11 +43,54 @@ Run the CPU submission from the repository root. It requests exclusive `b_standa
 
 Use a new run directory for changed workload selections or model inputs. `--mesh`, `--workload` and `--solver` can select subsets. The CPU exporter saves the priced graph and native request through `Optimizer.export`. `ShardingProblem.solve` retains each validated incumbent with its publication timestamp, raw objective, memory bound and assignment. Match each replay to the frozen graph, plan and model digests.
 
-For the distributed replay, launch four ranks per host with one visible GPU per rank. Use host-major device IDs 0–3 and, on the second host, 4–7. Bind the GPUs and CPU cores consistently within each allocation. The tested transport is the synchronized Cornelis PSM2 NCCL plugin. Pin a single plugin build for every rank and verify the checksum and NCCL transport logs. Use the site-specific Omni-Path interface, one HFI transport, and host staging with GPUDirect disabled. Keep the existing XLA scheduler and 90% BFC preallocation.
+### Compile and replay a saved checkpoint
 
-Compile on the exclusive CPU nodes with the saved Volta target and a complete XLA autotuning cache from the same GPU stack. If the cache lacks configurations for a new plan, collect the required tuning on the target GPUs and repeat the strict CPU build. Verify the executable digest, assignment and model hashes, and compiled memory before GPU replay. Load the serialized executable for GPU timing. Identical strategy vectors on the same workload, mesh and model may share their compiled executable and timing record. Retain the timing association for every checkpoint.
+[replay_alice.py](replay_alice.py) uses the frozen exports and assignments from the CPU submission. A measurement loads a serialized executable and checks the graph, model, assignment, wheel bundle, prompt, executable and autotuning cache digests. The compile and replay both use the default scheduler. Make one call per workload, mesh, solver, seed and checkpoint. The following example replays a 15-minute CP-SAT checkpoint on eight GPUs.
 
-Inference uses three warmups and five measured requests. SFT uses two warmups and five measured steps from the same initial state. Put input placement and result verification outside the timer. Take the slowest rank in each sample and the median of those five samples. The standalone `measure.py` is the earlier single-process live compilation driver. Its optional single-A6000 reference mode is separate from the V100 pilot.
+```bash
+export ALICE_ENV=/shared/alice-venv
+export ALICE_REPO=/shared/iopddl_experiments
+driver="$ALICE_REPO/gemma2_sharding_experiment/replay_alice.py"
+rank_wrapper="$ALICE_REPO/gemma2_sharding_experiment/bind-alice-rank.sh"
+trial=(--run /shared/alice-pilot --checkpoint "$MODEL" --mesh 8 \
+  --workload inference-medium --solver cp_sat --seed 1 --cutoff 900)
+compile_flags=(--cache /shared/volta-autotune/synchronized-v100.textproto)
+
+sbatch --partition=b_standard --exclusive --nodes=1 --ntasks=1 --cpus-per-task=48 \
+  --mem=0 --time=01:30:00 \
+  --wrap="$(printf '%q ' "$ALICE_ENV/bin/python" "$driver" compile "${trial[@]}" "${compile_flags[@]}")"
+```
+
+The cache files contain XLA V100 tuning results from the same GPU stack. Add `--cache` for each compatible file in increasing order of precedence. The compiler requires full cache coverage. A compile failure with status `cache_miss` means the input cache was absent or the compiler needed a configuration it did not cover. Run the separate `tune` step below on the V100 allocation and repeat the same CPU build. The CPU compiler will automatically include the saved plan's rank-zero tuning record. Compiled peaks over the 14 GiB cap are recorded as memory failures.
+
+Request four local V100s per host. Use one host for mesh 4 or two hosts for mesh 8. Inside the allocation, set the synchronized Cornelis PSM2 plugin path and its checked SHA-256, the NCCL socket interface on that site, and a free coordination endpoint on the first allocated host. The wrapper validates the pinned plugin and sets four ranks per host with one visible GPU each. The executable loader verifies host-major global IDs, GPU type and 90% BFC preallocation.
+
+```bash
+export ALICE_PSM2_PLUGIN=/shared/cornelis/synchronized/libnccl-net.so
+export ALICE_PSM2_SHA256='<verified-plugin-sha256>'
+export ALICE_SOCKET_IFNAME='=<site-fabric-interface>'
+export ALICE_COORDINATOR_ADDRESS='<first-allocated-host>:<unused-port>'
+step=(--exact --nodes=2 --ntasks=8 --ntasks-per-node=4 --cpus-per-task=2 \
+  --gres=gpu:v100:4 --distribution=block:block --cpu-bind=threads --gpu-bind=none \
+  --mpi=none --kill-on-bad-exit=1 --output=alice-%J-rank-%t.log)
+
+# Run only for missing cache entries. If no compatible base cache is available,
+# omit compile_flags here and on the next CPU compile.
+srun "${step[@]}" "$rank_wrapper" "$ALICE_ENV/bin/python" "$driver" tune "${trial[@]}" "${compile_flags[@]}"
+
+# After the strict CPU compile succeeds, time the saved executable.
+srun "${step[@]}" "$rank_wrapper" "$ALICE_ENV/bin/python" "$driver" measure "${trial[@]}"
+```
+
+For four GPUs, use `--mesh 4`, `--nodes=1` and `--ntasks=4`. Verify that the rank logs report `Using network psm2-nccl` and that the two-host run uses `NET/psm2-nccl` across hosts. The wrapper uses the site's interface and host staging with GPUDirect disabled. Keep a single plugin build and the same two CPU threads per rank across the campaign. The timing code can place separate NCCL progress threads on those two CPUs when multiple communicators start.
+
+Inference uses three warmups and five measured requests. SFT uses two warmups and five measured steps from the same initial state. Input placement and verification are outside the timer. The collector uses the median of the five slowest-rank samples. It preserves every checkpoint's association with the exact measured assignment and the measured token references.
+
+```bash
+"$ALICE_ENV/bin/python" "$driver" collect --run /shared/alice-pilot --output /shared/alice-pilot/results.csv
+```
+
+The standalone `measure.py` is the earlier single-process live compilation driver. Its optional single-A6000 reference mode is separate from the V100 pilot.
 
 ## Objectives, measured times and swarm plots
 
@@ -60,6 +103,6 @@ uv run --locked --extra plots python gemma2_sharding_experiment/plot_alice.py \
   /shared/alice-pilot/results.csv --out-dir /shared/alice-pilot/plots
 ```
 
-Use `analyze.py --pilot RUN --output results.csv` to collect the same columns from the standalone launcher trial directories. The plot command creates objective and runtime swarms in PNG and PDF, with one marker per seed and budget. Axes are shared across meshes within each workload for a meaningful comparison.
+The distributed replay collector produces those columns directly. Use `analyze.py --pilot RUN --output results.csv` for the older single-process timing records. The plot command creates objective and runtime swarms in PNG and PDF, with one marker per seed and budget. Axes are shared across meshes within each workload for a meaningful comparison.
 
 The earlier [paper trials](results/gemma.csv) and [extended two-device SFT searches](results/gemma-sft2-extended.csv) remain available. They used different fixtures and topologies. Their reproduction instructions are available at [the archived revision](https://github.com/ti2-group/iopddl_experiments/tree/ba0dff42b313322cbeeaee30edbf6198d3faf568/gemma2_sharding_experiment).
