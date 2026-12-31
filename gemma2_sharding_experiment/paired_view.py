@@ -23,7 +23,7 @@ gap:1.6em;padding:.9em 2.5%;font-variant-numeric:tabular-nums;flex-wrap:wrap}
 header div{min-width:8.4em}header div:first-child{flex:1;min-width:17em}
 small{display:block;color:#b1ccdf;font-size:12px;margin-bottom:3px}b{font-weight:600}
 button{color:white;border:1px solid #7295b4;background:transparent;border-radius:4px;padding:.55em;cursor:pointer}
-main{width:100%;overflow-x:auto}figure{position:relative;max-width:1800px;min-width:1100px;margin:auto}
+main{width:100%;overflow-x:auto}figure{position:relative;max-width:2000px;min-width:1100px;margin:auto}
 img{display:block;width:100%;user-select:none}svg{position:absolute;inset:0;width:100%;height:100%}
 rect{fill:transparent;cursor:crosshair}line,circle{pointer-events:none;stroke:#0a8e82;stroke-width:2;vector-effect:non-scaling-stroke}
 line{stroke-dasharray:4 3}circle{fill:none}footer{padding:1em 3%;color:#52657b}
@@ -38,7 +38,7 @@ line{stroke-dasharray:4 3}circle{fill:none}footer{padding:1em 3%;color:#52657b}
 </header>
 <main><figure>
 <img alt="Solver objectives above measured GPU times for each mesh and workload" src="data:image/png;base64,{{image}}">
-<svg viewBox="0 0 1800 1360" preserveAspectRatio="none" aria-label="Linked seed comparisons">
+<svg viewBox="0 0 2000 1500" preserveAspectRatio="none" aria-label="Linked seed comparisons">
 <g id="targets"></g><line id="guide"/><circle id="topPoint" r="6"/><circle id="bottomPoint" r="6"/>
 </svg></figure></main>
 <footer>Use the arrow keys to step through seeds. The score removes only the graph normalization constant.
@@ -49,21 +49,23 @@ let index=0;
 const seconds=x=>x===null?'Unavailable':x.toFixed(4)+' s';
 function show(i){
  index=(i+pairs.length)%pairs.length;
- const [label,x,y1,y2,upper,lower,width,a,b,f]=pairs[index];
+ const [label,x1,x2,y1,y2,upper,lower,width,a,b,f]=pairs[index];
  el('name').textContent=label+(f===0.9?'':' · '+Math.round(100*f)+'% preallocation');
  el('objective').textContent=seconds(a);el('measured').textContent=seconds(b);
  el('difference').textContent=a===null||b===null?'—':(a>b?'+':'')+(a-b).toFixed(4)+' s';
- for(const [id,y] of [['topPoint',y1],['bottomPoint',y2]]){
+ for(const [id,x,y] of [['topPoint',x1,y1],['bottomPoint',x2,y2]]){
    const dot=el(id);dot.style.display=y===null?'none':'';
    dot.setAttribute('cx',x);dot.setAttribute('cy',y??0);
  }
  const line=el('guide');
- for(const [k,v] of Object.entries({x1:x,x2:x,y1:y1??upper,y2:y2??lower}))line.setAttribute(k,v);
+ for(const [k,v] of Object.entries({x1,x2,y1:y1??upper,y2:y2??lower}))line.setAttribute(k,v);
 }
-pairs.forEach(([label,x,y1,y2,upper,lower,width],i)=>{
+pairs.forEach(([label,x1,x2,y1,y2,upper,lower,width],i)=>{
+ for(const x of [x1,x2]){
  const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
  for(const [k,v] of Object.entries({x:x-width/2,y:upper,width,height:lower-upper}))rect.setAttribute(k,v);
  rect.onpointerenter=()=>show(i);rect.onclick=()=>show(i);el('targets').appendChild(rect);
+ }
 });
 el('prev').onclick=()=>show(index-1);el('next').onclick=()=>show(index+1);
 document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(index+1);if(e.key==='ArrowLeft')show(index-1)});
