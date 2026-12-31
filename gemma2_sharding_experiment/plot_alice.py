@@ -60,7 +60,8 @@ def read_csv(path):
                 raise ValueError(f"Invalid time or objective on row {index}")
             if (row["status"] == "ok") != (measured is not None):
                 raise ValueError(f"Expected measured time exactly when status is ok on row {index}")
-            groups[key[:-1]].append((seed, objective, measured))
+            fraction = float(row.get("bfc_fraction") or .90)
+            groups[key[:-1]].append((seed, objective, measured, fraction))
     if not keys:
         raise ValueError(f"{path} has no requested checkpoints")
     return groups
@@ -91,7 +92,7 @@ def plot(groups, field, output_dir):
     titles = {1: "Solver objective", 2: "Measured GPU time"}
     subtitles = {
         1: "One point per seed and checkpoint. The graph normalization constant is removed.",
-        2: "One point per seed and checkpoint. Medians of five synchronized GPU timings.",
+        2: "Each point is the median of five synchronized GPU times. Only completed replays are shown.",
     }
     fig, grid = plt.subplots(2, 4, figsize=(15, 7.6), dpi=144)
     fig.subplots_adjust(left=.085, right=.985, bottom=.14, top=.80, wspace=.30, hspace=.55)
@@ -147,17 +148,28 @@ def plot(groups, field, output_dir):
                     ax.text(loc, .045, "—", color="#777a88", ha="center", fontsize=9,
                             transform=ax.get_xaxis_transform())
                     continue
+                if len(points) < len(SEEDS):
+                    ax.text(loc, .023, f"n={len(points)}", color="#6e4a36", ha="center",
+                            va="bottom", fontsize=7.5, transform=ax.get_xaxis_transform())
                 ax.plot([loc - .19, loc + .19], [median(p[1] for p in points)] * 2,
                         lw=1.5, color="#66697a", alpha=.62, zorder=2)
                 for seed, x, value in swarm_positions(ax, loc, points):
                     ax.scatter(x, value, marker=SEEDS[seed], s=34, color=COLORS[solver],
                                edgecolor="white", linewidth=.5, zorder=3)
+                    if field == 2 and any(p[0] == seed and p[3] != .90
+                                          for p in groups[mesh, workload, solver, checkpoint]):
+                        ax.scatter(x, value, marker="o", s=96, facecolors="none",
+                                   edgecolor="#312d50", linewidth=1.1, zorder=4)
     handles = [
         *(Line2D([], [], linestyle="", marker=marker, color="#55576a",
                  label=f"Seed {seed}", markersize=6) for seed, marker in SEEDS.items()),
         Line2D([], [], color="#66697a", label="Median across available seeds", lw=1.5),
-        Line2D([], [], linestyle="", marker="_", color="#777a88", label="No available result"),
+        Line2D([], [], linestyle="", label="n = available seeds when fewer than 3"),
     ]
+    if field == 2 and any(p[2] is not None and p[3] != .90
+                          for points in groups.values() for p in points):
+        handles.append(Line2D([], [], linestyle="", marker="o", markerfacecolor="none",
+                              color="#312d50", label="Alternate preallocation"))
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(.08, .045),
                ncol=len(handles), frameon=False, fontsize=9)
     basename = output_dir / ("solver-objective-swarm" if field == 1 else "gpu-time-swarm")

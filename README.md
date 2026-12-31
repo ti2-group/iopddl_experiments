@@ -78,7 +78,7 @@ The [Gemma 2 experiment](gemma2_sharding_experiment/README.md) compares
 IOPDDL and native XLA CP-SAT for SFT and Alice-prompt inference on four and
 eight V100 GPUs. The initial evaluation uses three seeds per workload and
 solver. It includes a locked wheel installer, frozen calibration files,
-Slurm planning and swarm plots.
+Slurm planning and [measured results with swarm plots](gemma2_sharding_experiment/results/alice/README.md).
 
 ### Crosscut analysis
 

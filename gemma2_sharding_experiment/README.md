@@ -11,6 +11,10 @@ Inference runs the original dot-based prefill and decode. The prompt fixtures ar
 
 SFT uses one BF16, rank-16 LoRA AdamW update. Each step uses two microbatches of two 128-token sequences. Check finite loss and gradient norm, one optimizer update, and changes to all 322 adapter B matrices.
 
+## Pilot results
+
+[Three-seed timings, solver scores, swarm plots and output stability](results/alice/README.md) include all seven workload and GPU combinations. Each row in [the checkpoint table](results/alice/alice.csv) references its physical replay through `replay_id`. Repeated layouts share the same five timing samples. A layout above the compiled memory limit retains its objective and has no GPU time.
+
 ## Environment and inputs
 
 Use Linux x86-64, Python 3.12 and the five wheels from the Alice rc12 bundle built from the [Volta pricing and reporting branch](https://github.com/ti2-group/jax-iopddl/tree/codex/volta-pricing-reporting). The wheel directory must include its `SHA256SUMS`. The installer retains the runtime dependencies from `uv.lock` and uses the verified wheel bundle for JAX, jaxlib, jax-iopddl and both CUDA components. The same environment runs CPU planning, offline compilation and GPU replay.
