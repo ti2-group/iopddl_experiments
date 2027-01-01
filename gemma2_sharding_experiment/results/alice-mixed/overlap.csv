@@ -1,0 +1,5 @@
+campaign,name,starts,max_outstanding,bytes,distinct_ranges
+alice,sft8-cp_sat-1-900,0,0,0,0
+mixed8,sft8-cp_sat-1-3600,22,1,169869312,1
+mixed8,sft8-cp_sat-1-900,70,70,11890851840,70
+mixed8,sft8-cp_sat-3-3600,0,0,0,0

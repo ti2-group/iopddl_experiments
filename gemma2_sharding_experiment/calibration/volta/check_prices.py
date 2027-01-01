@@ -70,7 +70,17 @@ def main():
         key = PREFIX + "FLAT_ALL_TO_ALL_" + field
         split["compiler_prices"][key] = [network[key][0] / 1.6]
     assert split == load(HERE / "sft-revised-8.json")
-    print("Verified 86 kernel measurements and all seven model snapshots")
+    prices = split["compiler_prices"]
+    prices[PREFIX + "SPLIT_KN_RHS_NS_PER_BYTE"] = .04
+    prices[PREFIX + "RESHARDING_COST_SCALE"] = 1.5
+    for field in ("ALPHA", "BETA"):
+        key = PREFIX + "FLAT_ALL_TO_ALL_" + field
+        prices[key] = [prices[key][0] * 1.6 / 1.5]
+    rate = prices[PREFIX + "SHARED_K_HOST_NS_PER_BYTE"] - .04 / 2
+    prices[PREFIX + "MIXED_K_HOST_NS_PER_BYTE"] = rate
+    prices[PREFIX + "MIXED_K_REPLICATED_NS_PER_BYTE"] = rate / 2
+    assert split == load(HERE / "sft-mixed-8.json")
+    print("Verified 86 kernel measurements and all eight model snapshots")
 
 
 if __name__ == "__main__":

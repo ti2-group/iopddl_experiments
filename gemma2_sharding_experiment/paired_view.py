@@ -37,7 +37,7 @@ line{stroke-dasharray:4 3}circle{fill:none}footer{padding:1em 3%;color:#52657b}
 <button id="prev" aria-label="Previous pair">←</button><button id="next" aria-label="Next pair">→</button>
 </header>
 <main><figure>
-<img alt="Solver objectives above measured GPU times for each mesh and workload" src="data:image/png;base64,{{image}}">
+<img alt="Solver objectives beside measured GPU times for each mesh and workload" src="data:image/png;base64,{{image}}">
 <svg viewBox="0 0 2000 1500" preserveAspectRatio="none" aria-label="Linked seed comparisons">
 <g id="targets"></g><line id="guide"/><circle id="topPoint" r="6"/><circle id="bottomPoint" r="6"/>
 </svg></figure></main>

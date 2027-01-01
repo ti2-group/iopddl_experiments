@@ -1,5 +1,7 @@
 # Volta pricing checks on saved Alice layouts
 
+See the [mixed K/N pilot findings](../../results/alice-mixed/FINDINGS.md) for build 16, the remaining propagation and memory problems, and the isolated scheduler comparisons.
+
 See the [revised SFT pilot](../../results/alice-revised) for build 15, shared projection costs, the all-to-all recalibration and the memory exclusion log. The tables below preserve the earlier build 14 checks.
 
 The original experiment CSV and plots retain the score emitted at search time, minus only its normalization constant. This directory contains a separate retrospective evaluation of candidate prices. No new seeds were run for these checks.

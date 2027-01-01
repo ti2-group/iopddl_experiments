@@ -73,14 +73,14 @@ def seed_positions(seeds):
     return {seed: (index - (len(seeds) - 1) / 2) * pitch for index, seed in enumerate(seeds)}
 
 
-def plot(groups, output_dir):
+def plot(groups, output_dir, caption="", statuses=None):
     """Twelve ticks per panel, with fixed seed order on both sides of each pair."""
     seeds = sorted({p[0] for group in groups.values() for p in group})
     alternate = any(p[2] is not None and p[3] != .90
                     for group in groups.values() for p in group)
     fig = plt.figure(figsize=(20, 15), dpi=144, facecolor="white")
     ink, grey = "#172b43", "#52657b"
-    fig.text(.064, .963, "Gemma 2 27B   /   V100 sharding", fontsize=22, color=ink,
+    fig.text(.064, .963, "Gemma 2 27B   /   V100 sharding" + ("   ·   " + caption if caption else ""), fontsize=18 if caption else 22, color=ink,
              weight="bold", va="center")
     fig.text(.064, .934, f"{len(seeds)} seeds per solver   ·   Each pair shows objective on the left and measured GPU time on the right, in seconds.",
              fontsize=11, color=grey)
@@ -160,6 +160,15 @@ def plot(groups, output_dir):
                     method = "IOPDDL" if solver == "iopddl" else "CP-SAT"
                     label_text = f"{mesh} GPUs · {title} · {method} {cut//60} min · seed {seed}"
                     width = (x2-x1)*min(.15, .78/max(1, len(seeds)-1))
+                    if statuses:
+                        state = statuses[mesh, workload, solver, cut, seed]
+                        if state != "ok":
+                            label_text += " · " + state
+                            xpos = x + 1 if objective else x
+                            ax.text(xpos, .095, state[0], ha="center", va="center",
+                                    color=grey if state == "Pending" else "#a33424",
+                                    fontsize=7, weight="bold", transform=ax.get_xaxis_transform(),
+                                    bbox=dict(facecolor="white", edgecolor="none", pad=.25))
                     pairs.append([label_text, x1, x2, y1 if objective else None, y2 if runtime else None,
                                   (1-top)*1500, (1-bottom)*1500, width, objective, runtime, fraction])
                 for field in (1, 2):
@@ -190,6 +199,9 @@ def plot(groups, output_dir):
              "median of five synchronized measurements. Counts mark groups with missing values.\n\n"
              "Left and right panels share the same scale for each workload. The long prompt runs on eight GPUs only.",
              fontsize=10, color=grey, linespacing=1.46, va="top")
+    if statuses:
+        fig.text(.064, .071, "U  Unmeasured     M  Memory cap     F  Failed     P  Pending     N  No incumbent",
+                 color=ink, size=10, weight="bold")
     handles = [Line2D([], [], linestyle="", marker=SEEDS[k], color=grey, label=f"Seed {k}",
                       markersize=6) for k in seeds]
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(.058, .009),
@@ -205,9 +217,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path)
     parser.add_argument("--out-dir", type=Path, default=Path("."))
+    parser.add_argument("--caption", default="", help="Optional pilot label")
     args = parser.parse_args()
     args.out_dir.mkdir(exist_ok=True, parents=True)
-    plot(read_csv(args.csv), args.out_dir)
+    statuses = None
+    if args.caption:
+        statuses = {}
+        with args.csv.open(newline="") as stream:
+            for row in csv.DictReader(stream):
+                if row["checkpoint"] == "returned":
+                    continue
+                key = (int(row["mesh"]), row["workload"], row["solver"],
+                       int(row["checkpoint"]), int(row["seed"]))
+                state = row["status"]
+                statuses[key] = {
+                    "ok": "ok", "unmeasured": "Unmeasured",
+                    "over_budget": "Memory cap", "no_incumbent": "No incumbent",
+                }.get(state, "Failure" if "failed" in state else "Pending")
+    plot(read_csv(args.csv), args.out_dir, args.caption, statuses)
 
 
 if __name__ == "__main__":
