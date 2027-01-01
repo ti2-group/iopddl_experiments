@@ -42,7 +42,7 @@ def read_csv(path):
             missing = required - row.keys()
             if missing:
                 raise ValueError(f"{path} lacks columns {sorted(missing)}")
-            if row["checkpoint"] == "returned":
+            if row["checkpoint"] == "returned" or row.get("show") == "False":
                 continue
             mesh, workload = int(row["mesh"]), row["workload"]
             solver, checkpoint = row["solver"], int(row["checkpoint"])
@@ -74,7 +74,7 @@ def seed_positions(seeds):
 
 
 def plot(groups, output_dir, caption="", statuses=None):
-    """Twelve ticks per panel, with fixed seed order on both sides of each pair."""
+    """One pair per visible solver budget with fixed seed order on both sides."""
     seeds = sorted({p[0] for group in groups.values() for p in group})
     alternate = any(p[2] is not None and p[3] != .90
                     for group in groups.values() for p in group)
@@ -111,15 +111,22 @@ def plot(groups, output_dir, caption="", statuses=None):
                           for p in groups[count, workload, solver, cut]
                           for f in (1, 2) if p[f] is not None]
             ax = fig.add_axes([left, bottom, .427, .139])
-            ax.set_xlim(-.53, 11.53)
-            ax.set_xticks(range(12), ["Obj.", "GPU"]*6)
+            positions = [(solver, cut) for solver, cut in POSITIONS
+                         if groups[mesh, workload, solver, cut]]
+            if not positions:
+                positions = POSITIONS
+            ax.set_xlim(-.53, 2 * len(positions) - .47)
+            ax.set_xticks(range(2 * len(positions)), ["Obj.", "GPU"] * len(positions))
+            if len(positions) < len(POSITIONS):
+                fig.text(left + .425, top + .013, "Later checkpoints omitted after optimality",
+                         fontsize=8, ha="right", color=grey)
             ax.tick_params(labelsize=8, length=0, pad=5, colors=grey)
             ax.set_ylabel("Seconds", fontsize=9, color=grey, labelpad=5)
             ax.grid(axis="y", color="#dce3ec", lw=.65)
             ax.set_axisbelow(True)
             ax.spines[["top", "left", "right"]].set_visible(False)
             ax.spines["bottom"].set_color("#bcc8d6")
-            for loc, (solver, cut) in enumerate(POSITIONS):
+            for loc, (solver, cut) in enumerate(positions):
                 name = "IOPDDL" if solver == "iopddl" else "CP-SAT"
                 if loc % 2 == 0:
                     ax.axvspan(2*loc-.5, 2*loc+1.5, color="#f4f7fb", zorder=-1)
@@ -150,7 +157,7 @@ def plot(groups, output_dir, caption="", statuses=None):
                 xx, yy = fig.transFigure.inverted().transform(ax.transData.transform((x, y)))
                 return xx*2000, (1-yy)*1500
 
-            for loc, (solver, cut) in enumerate(POSITIONS):
+            for loc, (solver, cut) in enumerate(positions):
                 data = groups[mesh, workload, solver, cut]
                 color = COLORS[solver]
                 for seed, objective, runtime, fraction in sorted(data):
@@ -167,7 +174,7 @@ def plot(groups, output_dir, caption="", statuses=None):
                             xpos = x + 1 if objective else x
                             ax.text(xpos, .095, state[0], ha="center", va="center",
                                     color=grey if state == "Pending" else "#a33424",
-                                    fontsize=7, weight="bold", transform=ax.get_xaxis_transform(),
+                                    fontsize=5 if len(seeds) > 5 else 7, weight="bold", transform=ax.get_xaxis_transform(),
                                     bbox=dict(facecolor="white", edgecolor="none", pad=.25))
                     pairs.append([label_text, x1, x2, y1 if objective else None, y2 if runtime else None,
                                   (1-top)*1500, (1-bottom)*1500, width, objective, runtime, fraction])
@@ -225,7 +232,7 @@ def main():
         statuses = {}
         with args.csv.open(newline="") as stream:
             for row in csv.DictReader(stream):
-                if row["checkpoint"] == "returned":
+                if row["checkpoint"] == "returned" or row.get("show") == "False":
                     continue
                 key = (int(row["mesh"]), row["workload"], row["solver"],
                        int(row["checkpoint"]), int(row["seed"]))

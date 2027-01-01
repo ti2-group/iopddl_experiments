@@ -90,3 +90,37 @@ Reducing JAX preallocation frees space for NCCL. It also shrinks JAX's pool. See
 Use [the pilot report](README.md) for per-solver results, the paired swarms and the measurements behind them. Check token equality as well as latency. Inference layouts with nearly identical objectives sometimes produced different greedy completions. A 32-token fixed length makes the work comparable but does not establish output equivalence.
 
 The default-schedule pilot, alternative preallocations, synchronous-gather diagnostics, and retrospective repricing are recorded separately. No inferred communication or memory correction has been added to a measured runtime.
+
+## 8. Ten-seed follow-up
+
+The [completed ten-seed campaign](../alice-preserved-10/README.md) used the preserved shared K option for eight-GPU SFT. All 140 searches completed. Exact deduplication reduced 420 checkpoint records to 231 distinct assignments. Of those, 227 were measured, covering 416 records. The eight unfinished inference replays from the pilot were completed. The paired plot omits 107 repeated cutoffs after a proof of optimality. Medians at the final budgets include those optima once per seed.
+
+Eight-GPU IOPDDL training measured 1.001 seconds, compared with 1.511 on four GPUs. All ten eight-GPU IOPDDL seeds shared one layout. Eight-GPU CP-SAT training at 60 minutes measured 2.414 seconds across ten seeds. Across 46 distinct timed eight-GPU CP-SAT training layouts the median absolute error was 19.30%. Preserving the shared K layout removed the original bug but did not solve general timing or memory prediction. The seed 8 five-minute executable, for example, still contains 44 large cross-host gathers of [36,864, 4,608] weights on a backward path. These differ from the 138 forward gathers investigated in section 3.
+
+### What the solver counted
+
+We matched 830 input weight and scale tensors by name for each of the 51 distinct eight-GPU training layouts, a total of 42,330 checks. Each selected local byte count and full-replication choice matched the compiled parameter. Each value was charged at the graph peak. The aggregate graph parameter bytes there were within 5.69 MiB of XLA argument bytes on every layout. The [per-layout audit](../alice-preserved-10/parameter-check.csv) compares both totals.
+
+Large replicated parameters were solver choices. For example, seed 8 selected the 2.20 GiB full vocabulary embedding although a 0.275 GiB sharded alternative existed in the node's domain. Choosing that alternative might require other layout changes. The large gap is in the storage required beyond the input tensors. Both the original argument and a new local copy can coexist.
+
+### Remaining exclusions
+
+All four missing timings were five-minute CP-SAT SFT layouts on eight GPUs. Each exceeded the 14 GiB cap under both schedules. The final three columns break down the synchronous build in GiB. Separate CPU audit recompiles reproduced all four memory totals exactly. No aliases were reported.
+
+| Seed | Predicted | Default | Sync | Arguments | Temporary | Output |
+|---|---:|---:|---:|---:|---:|---:|
+| 6 | 13.882 | 24.177 | 24.177 | 10.533 | 13.370 | 0.273 |
+| 8 | 12.158 | 38.882 | 14.106 | 8.389 | 4.441 | 1.276 |
+| 9 | 13.999 | 24.501 | 24.234 | 9.267 | 14.373 | 0.594 |
+| 10 | 12.699 | 14.280 | 14.280 | 9.361 | 4.588 | 0.331 |
+
+- **Seed 6.** The selected arguments include 23 replicated gate and 23 replicated up-projection weights. XLA creates 23 separate 162 MiB INT8 transposes for the loop, totaling 3.64 GiB. All temporary buffers fed to the loop occupy 4.55 GiB of distinct addresses. The vocabulary projection also gathers a 1.10 GiB BF16 matrix that feeds a 2.20 GiB FP32 conversion. The graph allowed only 3.35 GiB beyond parameters at its estimated peak.
+- **Seed 8.** The full embedding is already an input. Additional transposes and copies occupy 1.48 GiB at loop entry. Gathered weights and expanded FP32 matrices need further buffers. Synchronous gathers remove most of the excess, but the result is still about 109 MiB too large.
+- **Seed 9.** The inputs include 23 full gate weights. INT8 transposes again occupy 3.64 GiB at loop entry. Large FP32 scale multiplications and the vocabulary conversion appear in the compiler's temporary allocation. Temporary space by itself exceeds 14 GiB.
+- **Seed 10.** The layout replicates 23 down-projection weights and 45 attention query weights. The gathered BF16 vocabulary matrix and its FP32 conversion need 3.30 GiB together, in addition to the incoming shard. Even after disabling asynchronous gathers, the plan exceeds the cap by about 287 MiB.
+
+These examples distinguish argument replication, additional layout copies, widening conversions and collective output storage. The [allocation log](../alice-preserved-10/failures.json) and [buffer range audit](../alice-preserved-10/buffer-ranges.csv) describe assigned memory. Different operations can share addresses. The largest ranges are diagnostic evidence, not additive estimates of peak usage.
+
+### Recoveries
+
+Of 28 distinct layouts above the default cap, 24 fit and ran after disabling asynchronous all-gathers. Two NCCL allocation failures were recovered. Seed 3 at 15 minutes succeeded at 87% after failing at 90%. Seed 6 at 10 minutes needed synchronous gathers and succeeded at 88% after NCCL failed at 89%. Its measured step was 4.701 seconds. The 87% JAX pool would have been too small. Decreasing preallocation cannot resolve the four remaining compiled exclusions. The choice of preallocation was proactive for some layouts, so the ten-seed recovery rate is not a controlled comparison with the earlier uniform 90% sweep.
