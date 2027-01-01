@@ -32,7 +32,13 @@ For seed 3 at 15 minutes, the measured attention output weight gathers took 301 
 
 Seed 2 at 10 minutes also spends 1.395 seconds in all-to-all. Of that, 230 cross-host calls on 9.44 MB tensors account for 492 ms. The graph sensitivity to all host-axis all-to-all prices combined is only 273 ms. [Detailed profiles and methodology](TRACES.md) also cover a separate 2,048-token inference mismatch.
 
-## 3. The 12-second step is mostly full-weight communication
+## 3. The 12-second step exposes a plan-preservation bug
+
+**Diagnosis.** The integration lost the solver-selected layout for a particular use of a shared activation. This is a plan-preservation bug in the auto-sharding to Shardy handoff. The timing underestimate is a consequence. The evidence does not establish a defect in Shardy itself or an incorrect numerical output.
+
+[ReshardTensor](https://github.com/ti2-group/jax-iopddl/blob/b52f00f/integrations/modern_jax/overlays/xla/xla/hlo/experimental/auto_sharding/auto_sharding_util.cc#L1259-L1297) can attach the requested layout to a reshape that leaves the shape unchanged. Such an operation can disappear during canonicalization. The [optional constraint path](https://github.com/ti2-group/jax-iopddl/blob/b52f00f/integrations/modern_jax/overlays/xla/xla/hlo/experimental/auto_sharding/auto_sharding.cc#L2980-L3037) instead adds an explicit Sharding constraint for each operand of selected reduction dots. It was disabled in this pilot.
+
+**Regression test to require.** Replay the same assignment with targeted per-use constraints. Check that the selected K split reaches the partitioner, count the full-weight gathers and output reductions, then verify peak memory, training metrics and step time. The [earlier pinning experiment](../../calibration/volta/pinned.csv) tested other plans and had mixed memory results. A fix for this exact case remains unverified.
 
 The new seed 1 at 15 minutes had a 3.345-second objective. With synchronous all-gathers the GPU median was 12.107 seconds. A separate profiling run reproduced it at 12.108 seconds. The default executable exceeded memory, so this is not a measurement of the slowdown caused by synchronization.
 
