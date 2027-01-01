@@ -1,5 +1,7 @@
 # Volta pricing checks on saved Alice layouts
 
+The [build 17 shared contraction check](../../results/alice-preserved/README.md) uses `ALICE_PRICE_PROFILE=volta-preserved` to change the eight-GPU training lowering while keeping the mixed profile prices.
+
 See the [mixed K/N pilot findings](../../results/alice-mixed/FINDINGS.md) for build 16, the remaining propagation and memory problems, and the isolated scheduler comparisons.
 
 See the [revised SFT pilot](../../results/alice-revised) for build 15, shared projection costs, the all-to-all recalibration and the memory exclusion log. The tables below preserve the earlier build 14 checks.

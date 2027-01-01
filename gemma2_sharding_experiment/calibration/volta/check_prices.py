@@ -80,7 +80,9 @@ def main():
     prices[PREFIX + "MIXED_K_HOST_NS_PER_BYTE"] = rate
     prices[PREFIX + "MIXED_K_REPLICATED_NS_PER_BYTE"] = rate / 2
     assert split == load(HERE / "sft-mixed-8.json")
-    print("Verified 86 kernel measurements and all eight model snapshots")
+    prices[PREFIX + "PRESERVE_SHARED_K"] = 1
+    assert split == load(HERE / "sft-preserved-8.json")
+    print("Verified 86 kernel measurements and all nine model snapshots")
 
 
 if __name__ == "__main__":

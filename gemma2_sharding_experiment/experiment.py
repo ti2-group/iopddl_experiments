@@ -70,13 +70,15 @@ def price_path(mesh, workload):
     profile = os.environ.get("ALICE_PRICE_PROFILE", "campaign")
     if profile == "campaign":
         return HERE / "alice-prices" / f"{kind}-{mesh}.json"
-    if profile not in ("volta", "volta-pinned", "volta-revised", "volta-mixed"):
+    if profile not in ("volta", "volta-pinned", "volta-revised", "volta-mixed", "volta-preserved"):
         raise ValueError(f"Unknown ALICE_PRICE_PROFILE {profile!r}")
     expected = HERE / "calibration" / "volta" / "SHA256SUMS"
     if profile == "volta-revised":
         expected = expected.with_name("SHA256SUMS.revised")
     if profile == "volta-mixed":
         expected = expected.with_name("SHA256SUMS.mixed")
+    if profile == "volta-preserved":
+        expected = expected.with_name("SHA256SUMS.preserved")
     installed = Path(sys.prefix) / "alice-wheel-sha256.txt"
     def pjrt_hashes(path):
         return {line.split()[0] for line in path.read_text().splitlines()
@@ -93,6 +95,8 @@ def price_path(mesh, workload):
         kind = "sft-revised"
     if mesh == "8" and workload == "sft" and profile == "volta-mixed":
         kind = "sft-mixed"
+    if mesh == "8" and workload == "sft" and profile == "volta-preserved":
+        kind = "sft-preserved"
     return HERE / "calibration" / "volta" / f"{kind}-{mesh}.json"
 
 

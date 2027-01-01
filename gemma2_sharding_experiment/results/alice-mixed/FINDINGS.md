@@ -1,5 +1,8 @@
 # Gemma on V100s — what the sharding model misses
 
+**Follow-up.** The [build 17 investigation](../alice-preserved/README.md) tests explicit shared contraction constraints on the same saved assignments. This document preserves the evidence from the original build 16 pilot.
+The specific shared-activation bug was reproduced on a small graph and fixed with explicit per-use constraints. All 16 original SFT layouts now have measured times. In seed 1 at 15 minutes, 138 full-weight gathers disappeared and the same assignment improved from 12.107 to 4.426 seconds. The default schedule still exceeds 14 GiB for four layouts. See the [complete comparison](../alice-preserved/README.md).
+
 This is a running record of the Alice three-seed pilots and follow-up diagnostics. The central open question is how much of XLA’s final program we can predict when the solver chooses a layout. We can often price an individual operation accurately once its physical shape, group and execution count are known. Whether XLA emits that operation, and how long its buffers remain live, are much less predictable.
 
 ## How to read the evidence
@@ -38,7 +41,7 @@ Seed 2 at 10 minutes also spends 1.395 seconds in all-to-all. Of that, 230 cross
 
 [ReshardTensor](https://github.com/ti2-group/jax-iopddl/blob/b52f00f/integrations/modern_jax/overlays/xla/xla/hlo/experimental/auto_sharding/auto_sharding_util.cc#L1259-L1297) can attach the requested layout to a reshape that leaves the shape unchanged. Such an operation can disappear during canonicalization. The [optional constraint path](https://github.com/ti2-group/jax-iopddl/blob/b52f00f/integrations/modern_jax/overlays/xla/xla/hlo/experimental/auto_sharding/auto_sharding.cc#L2980-L3037) instead adds an explicit Sharding constraint for each operand of selected reduction dots. It was disabled in this pilot.
 
-**Regression test to require.** Replay the same assignment with targeted per-use constraints. Check that the selected K split reaches the partitioner, count the full-weight gathers and output reductions, then verify peak memory, training metrics and step time. The [earlier pinning experiment](../../calibration/volta/pinned.csv) tested other plans and had mixed memory results. A fix for this exact case remains unverified.
+**Regression test to require.** Replay the same assignment with targeted per-use constraints. Check that the selected K split reaches the partitioner, count the full-weight gathers and output reductions, then verify peak memory, training metrics and step time. The [earlier pinning experiment](../../calibration/volta/pinned.csv) tested other plans and had mixed memory results. The [build 17 follow-up](../alice-preserved/README.md) verified that the 138 full-weight gathers disappear for the same assignment.
 
 The new seed 1 at 15 minutes had a 3.345-second objective. With synchronous all-gathers the GPU median was 12.107 seconds. A separate profiling run reproduced it at 12.108 seconds. The default executable exceeded memory, so this is not a measurement of the slowdown caused by synchronization.
 
