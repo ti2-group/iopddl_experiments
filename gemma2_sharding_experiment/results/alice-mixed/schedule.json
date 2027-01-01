@@ -1,0 +1,794 @@
+[
+  {
+    "mode": "gather",
+    "name": "sft8-cp_sat-1-1800",
+    "assignment_sha": "e4d338b9fdcb8bb82d73cd4781855d4a83a6d3f725d2593d8ad6dd5a5989f0f2",
+    "tuning_sha": "98e4f8b09d472a6ff25e10f3d5c1f5050858f43d82befdb90b6ef47c22db96a1",
+    "default_bytes": 20002233824,
+    "test_bytes": 14611295200,
+    "default_counts": {
+      "sync": 1307,
+      "starts": 95
+    },
+    "test_counts": {
+      "sync": 1126,
+      "starts": 0
+    }
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-cp_sat-1-300",
+    "assignment_sha": "dfdf53dd136ecca5701bf2cf1ac5f65a8e2e5edfaf7f53200ef873ebe17c7841",
+    "tuning_sha": "66fe83b6b9e7ee9eefa36160db4e4b13a9ea9587e056cef3a209ce67d30c5ae9",
+    "default_bytes": 27904310752,
+    "test_bytes": 14635672032,
+    "default_counts": {
+      "sync": 2019,
+      "starts": 93
+    },
+    "test_counts": {
+      "sync": 1501,
+      "starts": 0
+    }
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-cp_sat-1-3600",
+    "assignment_sha": "aae964c250d57e131ffe9cf9939f230d3ec37099caa0af622c3f10ce5beca801",
+    "tuning_sha": "a8972315fccac80ee1693ca982cd70f38ec67a7ff7e69f7409e1739b7b1de82d",
+    "default_bytes": 32280748512,
+    "test_bytes": 28276979680,
+    "default_counts": {
+      "sync": 1403,
+      "starts": 23
+    },
+    "test_counts": {
+      "sync": 1431,
+      "starts": 0
+    }
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-cp_sat-1-600",
+    "assignment_sha": "29afbda24a88ad5b16877d12832864a14cf9d0e8e062095fb93a1668550b8a13",
+    "tuning_sha": "a260c0746172bae46905663f6a7fb368d20ef066ea7e644deb92fddf59977f87",
+    "default_bytes": 32409413088,
+    "test_bytes": 14616184288,
+    "default_counts": {
+      "sync": 1759,
+      "starts": 118
+    },
+    "test_counts": {
+      "sync": 1309,
+      "starts": 0
+    }
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-cp_sat-1-900",
+    "assignment_sha": "a1db20e0184cfd64872fcf6a502d1cc689bbf9d049096d9c7c667c2ae49cc819",
+    "tuning_sha": "85163764fc47259924806a5ca1a4781fb485dfbef775185d14d7ca1a64a15c5a",
+    "default_bytes": 33065124064,
+    "test_bytes": 14630212064,
+    "default_counts": {
+      "sync": 1660,
+      "starts": 138
+    },
+    "test_counts": {
+      "sync": 1186,
+      "starts": 0
+    },
+    "test": {
+      "samples_ns": [
+        12095655936.0,
+        12117837824.0,
+        12106708992.0,
+        12106676224.0,
+        12106797056.0
+      ],
+      "median_ns": 12106708992,
+      "preallocation": 0.87,
+      "metrics": [
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        }
+      ],
+      "exe_sha": "a9ac3cbe4a494a6905f1a295c4d6e0c7b0de03ca8bb39c1541dbe5d832a4617f"
+    }
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-cp_sat-2-1800",
+    "assignment_sha": "547004b5336b1bd8b7fa448df0cafcb48151f8c259c33544198b093eb0128d32",
+    "tuning_sha": "7ec1474d8caf10d192b05a33891930ed42564461c935d30e5c7571fc9ea4b7da",
+    "default_bytes": 14591180640,
+    "test_bytes": 14591180640,
+    "default_counts": {
+      "sync": 864,
+      "starts": 1
+    },
+    "test_counts": {
+      "sync": 865,
+      "starts": 0
+    },
+    "default": {
+      "samples_ns": [
+        2607779328.0,
+        2614321664.0,
+        2595053056.0,
+        2621444352.0,
+        2610599680.0
+      ],
+      "median_ns": 2610599680,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        }
+      ],
+      "exe_sha": "2c42b0accdb93e4a9dd03bb3ffcb1055001f5f82a3ef9f4d2896ba513c053a57"
+    },
+    "test": {
+      "samples_ns": [
+        2600102144.0,
+        2596960768.0,
+        2593084160.0,
+        2599791104.0,
+        2601100800.0
+      ],
+      "median_ns": 2599791104,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        }
+      ],
+      "exe_sha": "c2d082cadb829e26a12b0a3ba182810b1f264d87910c58bdef2b26d0d25766b6"
+    },
+    "change_pct": -0.4140265580665381
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-cp_sat-2-600",
+    "assignment_sha": "5ca7af2457787371224afc667c6e1749b3aea01aad62dd3147f2ceb3c8680628",
+    "tuning_sha": "c1a983c4380af5dba87f8f4fd0bc495d602de40b76f88e4cea8a739fdc086e35",
+    "default_bytes": 14638331360,
+    "test_bytes": 14638318560,
+    "default_counts": {
+      "sync": 1239,
+      "starts": 25
+    },
+    "test_counts": {
+      "sync": 1264,
+      "starts": 0
+    },
+    "default": {
+      "samples_ns": [
+        4471696896.0,
+        4481416192.0,
+        4494078464.0,
+        4454470656.0,
+        4465959936.0
+      ],
+      "median_ns": 4471696896,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        }
+      ],
+      "exe_sha": "abe191c720d1b928051b583c1dd918a32a2f8b5aeec1af00ff35b46b1a18d686"
+    },
+    "test": {
+      "samples_ns": [
+        4487057408.0,
+        4491759104.0,
+        4489926656.0,
+        4454696448.0,
+        4463617024.0
+      ],
+      "median_ns": 4487057408,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        }
+      ],
+      "exe_sha": "8c636f34cbe93a72dcc0776b4d20ecd50d13adc8075bff77c634db4feb9b16f4"
+    },
+    "change_pct": 0.343505214178097
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-cp_sat-3-3600",
+    "assignment_sha": "ee1f90a757948c53f247d1fef441314380b0badb0d89cd18a9267747d46586ab",
+    "tuning_sha": "656f637dbadb6b64cc50c5490c4a394d2566cc98573631d15ac05a87eabc8725",
+    "default_bytes": 15289134304,
+    "test_bytes": 15288433120,
+    "default_counts": {
+      "sync": 786,
+      "starts": 3
+    },
+    "test_counts": {
+      "sync": 789,
+      "starts": 0
+    }
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-cp_sat-3-600",
+    "assignment_sha": "189ff87a60648c0b0caf73580d72ce35aacf2cd49a48bdc24ee10210e1f0195a",
+    "tuning_sha": "fc232d03046b7d9da7abb39d6d020d2434a29266da88d69fbc4d0b7604ec7d1b",
+    "default_bytes": 14392019680,
+    "test_bytes": 14390791392,
+    "default_counts": {
+      "sync": 1638,
+      "starts": 95
+    },
+    "test_counts": {
+      "sync": 1733,
+      "starts": 0
+    },
+    "default": {
+      "samples_ns": [
+        4081786368.0,
+        4064729088.0,
+        4083362560.0,
+        4098209024.0,
+        4081285888.0
+      ],
+      "median_ns": 4081786368,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        }
+      ],
+      "exe_sha": "fda13d16fa7e664a567a27ca5a5e3a82e0b719881f8adcc74a4bac85fcff6a1f"
+    },
+    "test": {
+      "samples_ns": [
+        4109090816.0,
+        4094828288.0,
+        4082389248.0,
+        4083410432.0,
+        4099323648.0
+      ],
+      "median_ns": 4094828288,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        }
+      ],
+      "exe_sha": "bba65d0ed3b1d7661cd41a529ff6e3e86e77afdbaaae6cfba4ce8ac2f3a0920d"
+    },
+    "change_pct": 0.3195150070137043
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-iopddl-2-300",
+    "assignment_sha": "e52a387e14e548ad23606050ac8e4709199924adf70c52e1a222604ce3928366",
+    "tuning_sha": "9a6098b49d28feeab1c5c5677f6a435129d5e374b997cf870af6eaf9feb5b74f",
+    "default_bytes": 14546187744,
+    "test_bytes": 14546188256,
+    "default_counts": {
+      "sync": 189,
+      "starts": 0
+    },
+    "test_counts": {
+      "sync": 189,
+      "starts": 0
+    },
+    "default": {
+      "samples_ns": [
+        1003355200.0,
+        1004279744.0,
+        1006043200.0,
+        1003898624.0,
+        1005460288.0
+      ],
+      "median_ns": 1004279744,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        }
+      ],
+      "exe_sha": "415cb8e64cf07668ba4377232f940fac3a7cd80138eae5a83c96fc413b9a0d1b"
+    },
+    "test": {
+      "samples_ns": [
+        1006365376.0,
+        1005860736.0,
+        1006019072.0,
+        1008394816.0,
+        1006417792.0
+      ],
+      "median_ns": 1006365376,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        }
+      ],
+      "exe_sha": "9e3853a82691cd053ada9c00ec5bd63da680c1533405253fa13a33f467d3c606"
+    },
+    "change_pct": 0.20767440670395043
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-validated-3-300",
+    "assignment_sha": "262ea5d0ec5d590fec7d3ad2433284a546217ce8ada6cfdd9cbee47734cd2350",
+    "tuning_sha": "ec8afe60cb289d4b31d500fc2ae1da6fec61f34650b1533b9979d09af035dad4",
+    "default_bytes": 14446869728,
+    "test_bytes": 14446719712,
+    "default_counts": {
+      "sync": 1711,
+      "starts": 117
+    },
+    "test_counts": {
+      "sync": 1828,
+      "starts": 0
+    },
+    "default": {
+      "samples_ns": [
+        6733159936.0,
+        6710588416.0,
+        6723122688.0,
+        6751171072.0,
+        6734206464.0
+      ],
+      "median_ns": 6733159936,
+      "preallocation": 0.87,
+      "metrics": [
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        }
+      ],
+      "exe_sha": "05a01aded9a3a7c34379649f37490ce1c24a861cb7c5379da68c9dc8389bf44b"
+    },
+    "test": {
+      "samples_ns": [
+        6792472064.0,
+        6803950080.0,
+        6767218176.0,
+        6779343872.0,
+        6772767232.0
+      ],
+      "median_ns": 6779343872,
+      "preallocation": 0.87,
+      "metrics": [
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        }
+      ],
+      "exe_sha": "a6555e75ecaae69c232b6b8ac87150787d647b9fb32913f87da0e38c5724e18c"
+    },
+    "change_pct": 0.6859177034109987
+  },
+  {
+    "mode": "gather",
+    "name": "sft8-validated-3-900",
+    "assignment_sha": "c90676514862a030d7f9737f2bd1ad483c6edb407f59cdbe40a0cd3ae57e5a00",
+    "tuning_sha": "03d9b718d03b51d5b38d74728ec7457bda61db0eac8c4682ec8e085ad3646c59",
+    "default_bytes": 14450713568,
+    "test_bytes": 14446847200,
+    "default_counts": {
+      "sync": 976,
+      "starts": 1
+    },
+    "test_counts": {
+      "sync": 976,
+      "starts": 0
+    },
+    "default": {
+      "samples_ns": [
+        2996559360.0,
+        2992428544.0,
+        2971815168.0,
+        3006172928.0,
+        2999265280.0
+      ],
+      "median_ns": 2996559360,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        }
+      ],
+      "exe_sha": "3de92aa28b1d12570ab9695f1144205a0f577ac314e835a43b20bd5dd706ed30"
+    },
+    "test": {
+      "samples_ns": [
+        3011089920.0,
+        3004695296.0,
+        3013899776.0,
+        2998137344.0,
+        3013960448.0
+      ],
+      "median_ns": 3011089920,
+      "preallocation": 0.9,
+      "metrics": [
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        }
+      ],
+      "exe_sha": "91768c9efdb00a2624dc9c8f15112bb471f19e8a25c5c675587aef1ace8c8e9d"
+    },
+    "change_pct": 0.4849081314377779
+  },
+  {
+    "mode": "lhs",
+    "name": "sft8-cp_sat-1-900",
+    "assignment_sha": "a1db20e0184cfd64872fcf6a502d1cc689bbf9d049096d9c7c667c2ae49cc819",
+    "tuning_sha": "85163764fc47259924806a5ca1a4781fb485dfbef775185d14d7ca1a64a15c5a",
+    "default_bytes": 33065124064,
+    "test_bytes": 15505263072,
+    "default_counts": {
+      "sync": 1660,
+      "starts": 138
+    },
+    "test_counts": {
+      "sync": 1078,
+      "starts": 294
+    }
+  },
+  {
+    "mode": "memory",
+    "name": "sft8-cp_sat-1-900",
+    "assignment_sha": "a1db20e0184cfd64872fcf6a502d1cc689bbf9d049096d9c7c667c2ae49cc819",
+    "tuning_sha": "85163764fc47259924806a5ca1a4781fb485dfbef775185d14d7ca1a64a15c5a",
+    "default_bytes": 33065124064,
+    "test_bytes": 33065124064,
+    "default_counts": {
+      "sync": 1660,
+      "starts": 138
+    },
+    "test_counts": {
+      "sync": 1660,
+      "starts": 138
+    }
+  },
+  {
+    "mode": "serial",
+    "name": "sft8-cp_sat-1-900",
+    "assignment_sha": "a1db20e0184cfd64872fcf6a502d1cc689bbf9d049096d9c7c667c2ae49cc819",
+    "tuning_sha": "85163764fc47259924806a5ca1a4781fb485dfbef775185d14d7ca1a64a15c5a",
+    "default_bytes": 33065124064,
+    "test_bytes": 14635437280,
+    "default_counts": {
+      "sync": 1660,
+      "starts": 138
+    },
+    "test_counts": {
+      "sync": 1186,
+      "starts": 0
+    }
+  }
+]

@@ -1,0 +1,13 @@
+campaign,replay_id,status,objective_ns,planned_bytes,compiled_bytes,argument_bytes,temp_bytes,output_bytes,alias_bytes,reason,rank_allocation_bytes,used_for_final_checkpoint
+mixed8,sft8-cp_sat-1-300,over_budget,4712826999,11420222000,27904310752,5351834372,22381190744,171285636,0,temporary buffers alone exceed 14 GiB,{},True
+mixed8,sft8-cp_sat-2-300,replay_failed,4848879143,12205493296,14661939296,8830127748,5579130200,252681348,0,NCCL allocation failed,"{'rank-2': ['8388608'], 'rank-6': ['2097152']}",True
+mixed8,sft8-cp_sat-3-300,replay_failed,4798131371,8275255888,14450605024,4596399108,9504867160,349338756,0,NCCL allocation failed,"{'rank-2': ['8388608'], 'rank-6': ['8388608']}",False
+mixed8,sft8-cp_sat-1-600,over_budget,3400415794,11568565016,32409413088,5406827012,26831300440,171285636,0,temporary buffers alone exceed 14 GiB,{},True
+mixed8,sft8-cp_sat-2-900,replay_failed,2437164024,7086841744,14559298656,4940180612,9447832408,171285636,0,NCCL allocation failed,"{'rank-6': ['2097152'], 'rank-2': ['2097152']}",True
+mixed8,sft8-cp_sat-1-900,over_budget,3344832885,11784558512,33065124064,5409565700,27484272728,171285636,0,temporary buffers alone exceed 14 GiB,{},True
+mixed8,sft8-cp_sat-3-900,replay_failed,2046437326,7171374800,14804236768,4834003204,9620894808,349338756,0,NCCL allocation failed,"{'rank-6': ['8388608'], 'rank-2': ['8388608']}",False
+mixed8,sft8-cp_sat-1-1800,over_budget,2880383723,11331034128,20002233824,5253541124,14577407064,171285636,0,temporary buffers exceed space left after inputs and outputs,{},True
+mixed8,sft8-cp_sat-3-1800,replay_failed,1955456001,7211014224,14954624224,4925137156,9680148312,349338756,0,NCCL allocation failed,"{'rank-6': ['2097152'], 'rank-2': ['2097152']}",True
+mixed8,sft8-cp_sat-1-3600,over_budget,2338910709,14007738128,32280748512,10184151556,21920789336,175807620,0,temporary buffers alone exceed 14 GiB,{},True
+mixed8,sft8-validated-3-300,replay_failed,4746241063,7911983184,14446869728,4596240132,9501290840,349338756,0,NCCL allocation failed,"{'rank-6': ['8388608'], 'rank-2': ['8388608']}",True
+mixed8,sft8-cp_sat-3-3600,over_budget,1800763330,8954754388,15289134304,6144727044,8795068504,349338756,0,temporary buffers exceed space left after inputs and outputs,{},True

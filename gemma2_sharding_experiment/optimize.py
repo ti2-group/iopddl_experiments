@@ -5,8 +5,9 @@ import hashlib
 import os
 from pathlib import Path
 import socket
+import sys
 
-from experiment import (ARMS, MESHES, SEEDS, SOLVERS, WORKLOADS, checkpoints, configure_runtime,
+from experiment import (ARMS, MESHES, SEEDS, SOLVERS, WORKLOADS, checkpoints, configure_runtime, price_path, read,
                         optimizer_for, save, trial_dir, workload_dir)
 
 
@@ -17,21 +18,34 @@ def checkpoint_hash(path):
 def prepare(args):
     configure_runtime(args.mesh)
     from gemma import workload_for
+    from verify_alice import references
+
+    refs = references()
 
     workloads = WORKLOADS[args.mesh]
     for workload in (work for work in workloads if work in (args.workload or workloads)):
         work = workload_for(args.checkpoint, workload)
-        for arm in ARMS:
-            optimizer = optimizer_for(args.mesh, arm)
+        for arm in args.arm or ("exact",):
+            optimizer = optimizer_for(args.mesh, arm, workload=workload)
             base = workload_dir(args.run, args.mesh, workload) / arm
             base.mkdir(parents=True)
             print(f"Exporting {args.mesh}-GPU {workload} {arm}", flush=True)
             problem = optimizer.export(work.step, *work.abstract_inputs(),
                                        replicated_args=work.replicated_args)
+            if problem.objective_offset is None:
+                raise RuntimeError("The export omitted the normalization offset. Install the complete Alice wheel bundle.")
             problem.save(base / "problem")
             work.save_batch(base / "batch.npz")
             save(base / "inputs.json", {"checkpoint_config": checkpoint_hash(args.checkpoint),
-                                        "crosscut_count": len(problem.crosscuts)})
+                                        "crosscut_count": len(problem.crosscuts),
+                                        "normalization_ns": problem.objective_offset,
+                                        "gemma_source_sha256": hashlib.sha256(
+                                            Path(__file__).with_name("gemma.py").read_bytes()).hexdigest(),
+                                        "wheel_manifest_sha256": hashlib.sha256(
+                                            (Path(sys.prefix) / "alice-wheel-sha256.txt").read_bytes()).hexdigest(),
+                                        "prompt_sha256": refs.get(workload, {}).get("prompt_fixture_sha256"),
+                                        "cost_model_sha256": hashlib.sha256(
+                                            price_path(args.mesh, workload).read_bytes()).hexdigest()})
 
 
 def solve(args):
@@ -53,14 +67,21 @@ def solve(args):
     plans = {str(c): plan for c, plan in result.checkpoints.items() if plan}
     if args.solver == "cp_sat" and result.returned:
         plans["returned"] = result.returned
+    offset = read(base / "inputs.json")["normalization_ns"]
+    if problem.objective_offset != offset:
+        raise ValueError("The export manifest and benchmark configuration record different offsets")
     rows = {}
     for label, point in plans.items():
+        if point.assignment.objective_offset != offset:
+            raise ValueError("Assignment and graph have different normalization offsets")
         slot = out / label
         slot.mkdir()
         assignment = slot / "assignment.json"
         point.assignment.save(assignment)
         rows[label] = {
-            "objective_ns": point.assignment.objective,
+            "raw_objective_ns": point.assignment.objective,
+            "normalization_ns": offset,
+            "objective_ns": point.assignment.reported_objective,
             "live_peak_bytes": point.assignment.live_peak_bytes,
             "publication_s": point.published_at,
             "assignment_sha256": hashlib.sha256(assignment.read_bytes()).hexdigest(),
@@ -85,11 +106,12 @@ def main():
         sub.add_argument("--mesh", choices=MESHES, required=True)
         sub.add_argument("--run", type=Path, required=True)
         if name == "prepare":
+            sub.add_argument("--arm", choices=ARMS, action="append")
             sub.add_argument("--checkpoint", type=Path, required=True)
-            sub.add_argument("--workload", choices=WORKLOADS["2"], action="append",
+            sub.add_argument("--workload", choices=WORKLOADS["8"], action="append",
                              help="Export this workload. Repeat to select several (default: all on the mesh)")
         else:
-            sub.add_argument("--workload", choices=WORKLOADS["2"], default="sft")
+            sub.add_argument("--workload", choices=WORKLOADS["8"], default="sft")
             sub.add_argument("--arm", choices=ARMS, required=True)
             sub.add_argument("--solver", choices=SOLVERS, required=True)
             sub.add_argument("--seed", type=int, choices=SEEDS, required=True)

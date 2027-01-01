@@ -353,11 +353,13 @@ def bnb_int8_linear(x, weight, weight_scale, threshold):
 
 
 def inference_prompt(workload):
-    """Reuse the fixed BOS and 511-token cycle from the archived prompts."""
-    short = np.asarray(json.loads(Path(__file__).with_name("prompt-512.json").read_text()),
-                       dtype=np.int32)
+    """Load the pretokenized reading-comprehension prompt for this length."""
     length = PROMPT_LENGTHS[workload]
-    return np.concatenate((short[:1], np.resize(short[1:], length - 1)))[None, :]
+    path = Path(__file__).with_name(f"prompt-{length}.json")
+    tokens = np.asarray(json.loads(path.read_text(encoding="utf-8")), dtype=np.int32)
+    if tokens.shape != (length,):
+        raise ValueError(f"{path.name} must contain exactly {length} token IDs")
+    return tokens[None, :]
 
 
 def make_generate(config, output_tokens):

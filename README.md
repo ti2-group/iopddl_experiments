@@ -29,9 +29,8 @@ is needed. The separate Python OR-Tools dependency supplies
 CP-SAT for lower bounds. Use the activated environment's `python` for the
 commands below. Rerunning setup updates the environment from [`uv.lock`](uv.lock).
 
-[Gemma GPU replay](gemma2_sharding_experiment/README.md) uses the same
-solver wheel with the matching JAX, jaxlib and CUDA 12 wheels. Keep that
-environment separate. External contest competitors use their own upstream
+[Gemma GPU replay](gemma2_sharding_experiment/README.md) uses a separate
+environment with the matching Alice rc12 JAX, jaxlib, solver and CUDA 12 wheels. External contest competitors use their own upstream
 implementations. For plotting, run `uv sync --locked --extra plots` and
 install LaTeX.
 
@@ -76,8 +75,10 @@ with OR-Tools 9.12.
 ### Gemma 2 27B sharding and GPU replay
 
 The [Gemma 2 experiment](gemma2_sharding_experiment/README.md) compares
-IOPDDL and native XLA CP-SAT for SFT and inference across three GPU meshes,
-with ten seeds per solver and crosscut setting and a one-GPU inference baseline. It includes Slurm job scripts and CSV analysis.
+IOPDDL and native XLA CP-SAT for SFT and Alice-prompt inference on four and
+eight V100 GPUs. The evaluation uses ten seeds per workload and
+solver. It includes a locked wheel installer, frozen calibration files,
+Slurm planning and [measured results with swarm plots](gemma2_sharding_experiment/results/alice-10/README.md).
 
 ### Crosscut analysis
 

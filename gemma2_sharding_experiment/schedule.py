@@ -15,7 +15,7 @@ from experiment import HERE, MESHES, SOLVERS, WORKLOADS, case_iter, checkpoints,
 REPLAY_BATCH_SIZE = 20
 EXTENDED_SOLVE_BATCH_SIZE = 4
 MAX_QUEUED_TASKS = 100
-ALL_WORKLOADS = WORKLOADS["2"]
+ALL_WORKLOADS = WORKLOADS["8"]
 REPLAY_MESHES = ("4", "8")
 
 
@@ -31,7 +31,9 @@ def task_batches(stage, mesh=None, *, workloads=ALL_WORKLOADS, meshes=MESHES, so
         return list(batched(cases, REPLAY_BATCH_SIZE))
     cases_with_budget = ((case, checkpoints(case.workload, case.solver, mesh=case.mesh)[-1]) for case in cases)
     if stage == "solve-long":
-        return [(case,) for case, budget in cases_with_budget if budget == 3600]
+        long_cases = (case for case, budget in cases_with_budget if budget == 3600)
+        return [batch for _, seeds in groupby(long_cases, key=lambda case: (case.mesh, case.workload))
+                for batch in batched(seeds, 3)]
     if stage == "solve-extended":
         return list(batched((case for case, budget in cases_with_budget if budget == 1800),
                             EXTENDED_SOLVE_BATCH_SIZE))
@@ -53,18 +55,21 @@ def submit(args, selection, replay_nodes):
     record = logs / "submission.json"
     settings = {name: getattr(args, name) for name in (
         "account", "gpu_4_node", "gpu_8_node", "cpu_partition",
-        "gpu_partition", "cpu_memory", "solve_parallelism",
+        "gpu_partition", "cpu_cpus", "cpu_memory", "solve_parallelism",
     )}
     settings.update(checkpoint=str(checkpoint), python=sys.executable, layout="packed-checkpoints-v2",
                     workloads=list(workloads), meshes=list(meshes), solvers=list(solvers),
                     replay_meshes=list(replay_nodes))
+    settings["price_profile"] = os.environ.get("ALICE_PRICE_PROFILE", "campaign")
     if record.is_file():
         previous = read(record)
+        previous.setdefault("price_profile", "campaign")
         previous.setdefault("cpu_memory", "256G")  # Memory in earlier submission records.
         if previous != settings:
             raise ValueError(f"{run} already has a different Slurm submission")
     save(record, settings)
-    cpu = ["--partition", args.cpu_partition, "-c8", "--hint=nomultithread", f"--mem={args.cpu_memory}"]
+    cpu = ["--partition", args.cpu_partition, "--exclusive", f"-c{args.cpu_cpus}",
+           f"--mem={args.cpu_memory}"]
     gpu = ["--partition", args.gpu_partition, "--exclusive", "-c24", "--mem=340G",
            "--time=1-00:00:00"]
     common = ["sbatch", "--parsable", "-N1", "-n1", "--no-requeue"]
@@ -108,7 +113,7 @@ def submit(args, selection, replay_nodes):
     long_total = sum(long_counts.values())
     extended_total = sum(extended_counts.values())
     total = len(meshes) + long_total + extended_total + short_count + sum(replay_counts.values())
-    print(f"Planned Slurm tasks: {total} ({long_total} individual long solves, "
+    print(f"Planned Slurm tasks: {total} ({long_total} packed long-solve jobs, "
           f"{extended_total} packed extended-solve jobs, {short_count} packed short-solve jobs)")
     prepare = queue("prepare", "prepare", [*cpu, "--time=00:45:00"], len(meshes), 1)
     solve_flags = [*cpu, "--kill-on-invalid-dep=yes", f"--dependency=afterok:{prepare}"]
@@ -119,7 +124,7 @@ def submit(args, selection, replay_nodes):
     for mesh in meshes:
         solves = []
         if long_counts[mesh]:
-            solves.append(queue(f"solve-long{mesh}", "solve-long", [*solve_flags, "--time=01:35:00"],
+            solves.append(queue(f"solve-long{mesh}", "solve-long", [*solve_flags, "--time=03:40:00"],
                                 long_counts[mesh], args.solve_parallelism, mesh))
         if extended_counts[mesh]:
             solves.append(queue(f"solve-extended{mesh}", "solve-extended", [*solve_flags, "--time=02:30:00"],
@@ -169,11 +174,14 @@ def main():
     start.add_argument("--checkpoint", type=Path, required=True)
     start.add_argument("--account", help="Override the Slurm account default")
     start.add_argument("--gpu-4-node")
-    start.add_argument("--gpu-8-node")
+    start.add_argument("--gpu-8-node", help="Single-host legacy diagnostic")
+    start.add_argument("--legacy-gpu-replay", action="store_true",
+                       help="Explicitly request the earlier single-host live replay workflow")
     start.add_argument("--replay-mesh", choices=REPLAY_MESHES, action="append",
                        help="GPU mesh to replay on the cluster. Repeat to select both (default: both when applicable)")
     start.add_argument("--cpu-partition", default="b_standard")
-    start.add_argument("--cpu-memory", default="112G",
+    start.add_argument("--cpu-cpus", type=int, default=48)
+    start.add_argument("--cpu-memory", default="0",
                        help="Memory per CPU export or solve (default: %(default)s)")
     start.add_argument("--gpu-partition", default="s_mgx1")
     start.add_argument("--solve-parallelism", type=int, default=2)
@@ -202,8 +210,10 @@ def main():
     if args.command == "submit":
         if args.solve_parallelism < 1:
             parser.error("--solve-parallelism must be positive")
+        if (args.replay_mesh or args.gpu_4_node or args.gpu_8_node) and not args.legacy_gpu_replay:
+            start.error("Use --legacy-gpu-replay for the single-host live replay options")
         replay_nodes = {}
-        for mesh in REPLAY_MESHES:
+        for mesh in (REPLAY_MESHES if args.legacy_gpu_replay else ()):
             if args.replay_mesh and mesh not in args.replay_mesh:
                 continue
             if not task_batches("measure", mesh, **selection):

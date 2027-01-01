@@ -1,0 +1,1866 @@
+{
+  "sft8-iopddl-2-300": {
+    "plan_sha": "e52a387e14e548ad23606050ac8e4709199924adf70c52e1a222604ce3928366",
+    "objective_ns": 1032952820,
+    "before": {
+      "compiled_bytes": 14546187744,
+      "memory": {
+        "argument": 7491671556,
+        "temp": 6711960408,
+        "output": 342555780,
+        "alias": 0
+      },
+      "tuning_sha": "9a6098b49d28feeab1c5c5677f6a435129d5e374b997cf870af6eaf9feb5b74f",
+      "measured_ns": 1004279744,
+      "fraction": 0.9,
+      "samples_ns": [
+        1003355200.0,
+        1004279744.0,
+        1006043200.0,
+        1003898624.0,
+        1005460288.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        }
+      ],
+      "exe_sha": "415cb8e64cf07668ba4377232f940fac3a7cd80138eae5a83c96fc413b9a0d1b"
+    },
+    "before_sync": {
+      "compiled_bytes": 14546188256,
+      "memory": {
+        "argument": 7491671556,
+        "temp": 6711960920,
+        "output": 342555780,
+        "alias": 0
+      },
+      "tuning_sha": "9a6098b49d28feeab1c5c5677f6a435129d5e374b997cf870af6eaf9feb5b74f",
+      "measured_ns": 1006365376,
+      "fraction": 0.9,
+      "samples_ns": [
+        1006365376.0,
+        1005860736.0,
+        1006019072.0,
+        1008394816.0,
+        1006417792.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        },
+        {
+          "loss": 13.876714706420898,
+          "gradient_norm": 12.751913070678711
+        }
+      ],
+      "exe_sha": "9e3853a82691cd053ada9c00ec5bd63da680c1533405253fa13a33f467d3c606"
+    },
+    "fixed": {
+      "compiled_bytes": 14509161696,
+      "memory": {
+        "argument": 7491671556,
+        "temp": 6674934360,
+        "output": 342555780,
+        "alias": 0
+      },
+      "tuning_sha": "24d8f4dd4e82fa8643c4b6e060e887d4da32b28e1e9cbb2991c5db6e8237cef2",
+      "measured_ns": 1000641344,
+      "fraction": 0.9,
+      "samples_ns": [
+        1000641344.0,
+        999793152.0,
+        1001259520.0,
+        1008582784.0,
+        999587520.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.876960754394531,
+          "gradient_norm": 12.77560043334961
+        },
+        {
+          "loss": 13.876960754394531,
+          "gradient_norm": 12.77560043334961
+        },
+        {
+          "loss": 13.876960754394531,
+          "gradient_norm": 12.77560043334961
+        },
+        {
+          "loss": 13.876960754394531,
+          "gradient_norm": 12.77560043334961
+        },
+        {
+          "loss": 13.876960754394531,
+          "gradient_norm": 12.77560043334961
+        },
+        {
+          "loss": 13.876960754394531,
+          "gradient_norm": 12.77560043334961
+        },
+        {
+          "loss": 13.876960754394531,
+          "gradient_norm": 12.77560043334961
+        }
+      ],
+      "exe_sha": "240c00dfeb4c5ff8e34174b2455c59c8f8ef60af9b22c383a50d1f8c8fe3066d"
+    }
+  },
+  "sft8-cp_sat-1-300": {
+    "plan_sha": "dfdf53dd136ecca5701bf2cf1ac5f65a8e2e5edfaf7f53200ef873ebe17c7841",
+    "objective_ns": 4712826999,
+    "before": {
+      "compiled_bytes": 27904310752,
+      "memory": {
+        "argument": 5351834372,
+        "temp": 22381190744,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "66fe83b6b9e7ee9eefa36160db4e4b13a9ea9587e056cef3a209ce67d30c5ae9"
+    },
+    "before_sync": {
+      "compiled_bytes": 14635672032,
+      "memory": {
+        "argument": 5351834372,
+        "temp": 9112552024,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "66fe83b6b9e7ee9eefa36160db4e4b13a9ea9587e056cef3a209ce67d30c5ae9"
+    },
+    "fixed": {
+      "compiled_bytes": 27684029920,
+      "memory": {
+        "argument": 5351834372,
+        "temp": 22160909912,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "e07b40e0b341aa9be290f26b84cd051a05f8d92fc96c8867b2ee00675e58718f"
+    },
+    "fixed_sync": {
+      "compiled_bytes": 14593157088,
+      "memory": {
+        "argument": 5351834372,
+        "temp": 9070037080,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "4f22c286b8e4cb5e79e217f7dc8e071a378c71fcc693b466147ce28a01e2a8d7",
+      "measured_ns": 5936358912,
+      "fraction": 0.87,
+      "samples_ns": [
+        5916365824.0,
+        5974551040.0,
+        5932163584.0,
+        5946372608.0,
+        5936358912.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.86929702758789,
+          "gradient_norm": 12.522383689880371
+        },
+        {
+          "loss": 13.86929702758789,
+          "gradient_norm": 12.522383689880371
+        },
+        {
+          "loss": 13.86929702758789,
+          "gradient_norm": 12.522383689880371
+        },
+        {
+          "loss": 13.86929702758789,
+          "gradient_norm": 12.522383689880371
+        },
+        {
+          "loss": 13.86929702758789,
+          "gradient_norm": 12.522383689880371
+        },
+        {
+          "loss": 13.86929702758789,
+          "gradient_norm": 12.522383689880371
+        },
+        {
+          "loss": 13.86929702758789,
+          "gradient_norm": 12.522383689880371
+        }
+      ],
+      "exe_sha": "c311cfb1776f58dac840cc62a8cb993fd646936665d1bbe95523fffd9663fa16"
+    }
+  },
+  "sft8-cp_sat-1-600": {
+    "plan_sha": "29afbda24a88ad5b16877d12832864a14cf9d0e8e062095fb93a1668550b8a13",
+    "objective_ns": 3400415794,
+    "before": {
+      "compiled_bytes": 32409413088,
+      "memory": {
+        "argument": 5406827012,
+        "temp": 26831300440,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "a260c0746172bae46905663f6a7fb368d20ef066ea7e644deb92fddf59977f87"
+    },
+    "before_sync": {
+      "compiled_bytes": 14616184288,
+      "memory": {
+        "argument": 5406827012,
+        "temp": 9038071640,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "a260c0746172bae46905663f6a7fb368d20ef066ea7e644deb92fddf59977f87"
+    },
+    "fixed": {
+      "compiled_bytes": 30019111392,
+      "memory": {
+        "argument": 5406827012,
+        "temp": 24440998744,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "844a0748cdffb985d0b7cc65088dbf01cfcd3c3e49883fed0d4f72dffbbd33ff"
+    },
+    "fixed_sync": {
+      "compiled_bytes": 14573716960,
+      "memory": {
+        "argument": 5406827012,
+        "temp": 8995604312,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "6bf523e9b985b3fcf6d7eeac8f291766fcf301e53ee1f8f3482d36466ea9c75e",
+      "measured_ns": 4456934912,
+      "fraction": 0.87,
+      "samples_ns": [
+        4454260224.0,
+        4437901824.0,
+        4456934912.0,
+        4486219776.0,
+        4461632512.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.871882438659668,
+          "gradient_norm": 12.575238227844238
+        },
+        {
+          "loss": 13.871882438659668,
+          "gradient_norm": 12.575238227844238
+        },
+        {
+          "loss": 13.871882438659668,
+          "gradient_norm": 12.575238227844238
+        },
+        {
+          "loss": 13.871882438659668,
+          "gradient_norm": 12.575238227844238
+        },
+        {
+          "loss": 13.871882438659668,
+          "gradient_norm": 12.575238227844238
+        },
+        {
+          "loss": 13.871882438659668,
+          "gradient_norm": 12.575238227844238
+        },
+        {
+          "loss": 13.871882438659668,
+          "gradient_norm": 12.575238227844238
+        }
+      ],
+      "exe_sha": "df2230101da60849dbaaf7bc5a3ef0fdba3109b8c8a46f96922efd8bc422081d"
+    }
+  },
+  "sft8-cp_sat-1-900": {
+    "plan_sha": "a1db20e0184cfd64872fcf6a502d1cc689bbf9d049096d9c7c667c2ae49cc819",
+    "objective_ns": 3344832885,
+    "before": {
+      "compiled_bytes": 33065124064,
+      "memory": {
+        "argument": 5409565700,
+        "temp": 27484272728,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "85163764fc47259924806a5ca1a4781fb485dfbef775185d14d7ca1a64a15c5a"
+    },
+    "before_sync": {
+      "compiled_bytes": 14630212064,
+      "memory": {
+        "argument": 5409565700,
+        "temp": 9049360728,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "85163764fc47259924806a5ca1a4781fb485dfbef775185d14d7ca1a64a15c5a",
+      "measured_ns": 12106708992,
+      "fraction": 0.87,
+      "samples_ns": [
+        12095655936.0,
+        12117837824.0,
+        12106708992.0,
+        12106676224.0,
+        12106797056.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        },
+        {
+          "loss": 13.877367973327637,
+          "gradient_norm": 12.541769981384277
+        }
+      ],
+      "exe_sha": "a9ac3cbe4a494a6905f1a295c4d6e0c7b0de03ca8bb39c1541dbe5d832a4617f"
+    },
+    "fixed": {
+      "compiled_bytes": 30476170976,
+      "memory": {
+        "argument": 5409565700,
+        "temp": 24895319640,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "9f1ae8e041cfa55424532e21ead71b7964b10b665124e426b21940408367663d"
+    },
+    "fixed_sync": {
+      "compiled_bytes": 14594806496,
+      "memory": {
+        "argument": 5409565700,
+        "temp": 9013955160,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "9f1ae8e041cfa55424532e21ead71b7964b10b665124e426b21940408367663d",
+      "measured_ns": 4426054144,
+      "fraction": 0.87,
+      "samples_ns": [
+        4425083904.0,
+        4437362176.0,
+        4476429824.0,
+        4413159936.0,
+        4426054144.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.874415397644043,
+          "gradient_norm": 12.569053649902344
+        },
+        {
+          "loss": 13.874415397644043,
+          "gradient_norm": 12.569053649902344
+        },
+        {
+          "loss": 13.874415397644043,
+          "gradient_norm": 12.569053649902344
+        },
+        {
+          "loss": 13.874415397644043,
+          "gradient_norm": 12.569053649902344
+        },
+        {
+          "loss": 13.874415397644043,
+          "gradient_norm": 12.569053649902344
+        },
+        {
+          "loss": 13.874415397644043,
+          "gradient_norm": 12.569053649902344
+        },
+        {
+          "loss": 13.874415397644043,
+          "gradient_norm": 12.569053649902344
+        }
+      ],
+      "exe_sha": "3f8134d8d15e96b5f46a418e00cd880f5fa5dde60d15d2355bdc21a9c58e7c00"
+    }
+  },
+  "sft8-cp_sat-1-1800": {
+    "plan_sha": "e4d338b9fdcb8bb82d73cd4781855d4a83a6d3f725d2593d8ad6dd5a5989f0f2",
+    "objective_ns": 2880383723,
+    "before": {
+      "compiled_bytes": 20002233824,
+      "memory": {
+        "argument": 5253541124,
+        "temp": 14577407064,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "98e4f8b09d472a6ff25e10f3d5c1f5050858f43d82befdb90b6ef47c22db96a1"
+    },
+    "before_sync": {
+      "compiled_bytes": 14611295200,
+      "memory": {
+        "argument": 5253541124,
+        "temp": 9186468440,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "98e4f8b09d472a6ff25e10f3d5c1f5050858f43d82befdb90b6ef47c22db96a1"
+    },
+    "fixed": {
+      "compiled_bytes": 17395151584,
+      "memory": {
+        "argument": 5253541124,
+        "temp": 11970324824,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "ac1bddc06eb58ee2cf9e266b8c568a3d2bbf6edaf252ac2637611e9713005f62"
+    },
+    "fixed_sync": {
+      "compiled_bytes": 14602910432,
+      "memory": {
+        "argument": 5253541124,
+        "temp": 9178083672,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "ac1bddc06eb58ee2cf9e266b8c568a3d2bbf6edaf252ac2637611e9713005f62",
+      "measured_ns": 3873563648,
+      "fraction": 0.87,
+      "samples_ns": [
+        3876519936.0,
+        3873947392.0,
+        3866347776.0,
+        3873563648.0,
+        3866682624.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.881492614746094,
+          "gradient_norm": 12.782995223999023
+        },
+        {
+          "loss": 13.881492614746094,
+          "gradient_norm": 12.782995223999023
+        },
+        {
+          "loss": 13.881492614746094,
+          "gradient_norm": 12.782995223999023
+        },
+        {
+          "loss": 13.881492614746094,
+          "gradient_norm": 12.782995223999023
+        },
+        {
+          "loss": 13.881492614746094,
+          "gradient_norm": 12.782995223999023
+        },
+        {
+          "loss": 13.881492614746094,
+          "gradient_norm": 12.782995223999023
+        },
+        {
+          "loss": 13.881492614746094,
+          "gradient_norm": 12.782995223999023
+        }
+      ],
+      "exe_sha": "4491efb6f680e96d7c9ed68b48a61bc692d6363da8053b291f421c2653fafc20"
+    }
+  },
+  "sft8-cp_sat-1-3600": {
+    "plan_sha": "aae964c250d57e131ffe9cf9939f230d3ec37099caa0af622c3f10ce5beca801",
+    "objective_ns": 2338910709,
+    "before": {
+      "compiled_bytes": 32280748512,
+      "memory": {
+        "argument": 10184151556,
+        "temp": 21920789336,
+        "output": 175807620,
+        "alias": 0
+      },
+      "tuning_sha": "a8972315fccac80ee1693ca982cd70f38ec67a7ff7e69f7409e1739b7b1de82d"
+    },
+    "before_sync": {
+      "compiled_bytes": 28276979680,
+      "memory": {
+        "argument": 10184151556,
+        "temp": 17917020504,
+        "output": 175807620,
+        "alias": 0
+      },
+      "tuning_sha": "a8972315fccac80ee1693ca982cd70f38ec67a7ff7e69f7409e1739b7b1de82d"
+    },
+    "fixed": {
+      "compiled_bytes": 14859939808,
+      "memory": {
+        "argument": 10184151556,
+        "temp": 4499980632,
+        "output": 175807620,
+        "alias": 0
+      },
+      "tuning_sha": "d807527247bcc03d1d7c4992d9cfa654eda4b56f47684f81e43078418e1eef7f",
+      "measured_ns": 2875919360,
+      "fraction": 0.89,
+      "samples_ns": [
+        2883619584.0,
+        2886050560.0,
+        2875919360.0,
+        2863672064.0,
+        2862603776.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.87989616394043,
+          "gradient_norm": 12.783249855041504
+        },
+        {
+          "loss": 13.87989616394043,
+          "gradient_norm": 12.783249855041504
+        },
+        {
+          "loss": 13.87989616394043,
+          "gradient_norm": 12.783249855041504
+        },
+        {
+          "loss": 13.87989616394043,
+          "gradient_norm": 12.783249855041504
+        },
+        {
+          "loss": 13.87989616394043,
+          "gradient_norm": 12.783249855041504
+        },
+        {
+          "loss": 13.87989616394043,
+          "gradient_norm": 12.783249855041504
+        },
+        {
+          "loss": 13.87989616394043,
+          "gradient_norm": 12.783249855041504
+        }
+      ],
+      "exe_sha": "cad11862025411e757628d96946625cfb81146cc526f23144207721b206b6645"
+    }
+  },
+  "sft8-cp_sat-2-300": {
+    "plan_sha": "8f5770293e7ee5be8c91029301eaa4a9077dbbb50d6ae20f99bf443b790bb0a2",
+    "objective_ns": 4848879143,
+    "before": {
+      "compiled_bytes": 14661939296,
+      "memory": {
+        "argument": 8830127748,
+        "temp": 5579130200,
+        "output": 252681348,
+        "alias": 0
+      },
+      "tuning_sha": "167f84ea065f10857f05b3d5621fd0ee06205b575f4f9e471f8c62c520f0f83b",
+      "measured_ns": 5933584384,
+      "fraction": 0.87,
+      "samples_ns": [
+        5966011904.0,
+        5933584384.0,
+        5920043520.0,
+        5919300096.0,
+        5954194432.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.879850387573242,
+          "gradient_norm": 12.795259475708008
+        },
+        {
+          "loss": 13.879850387573242,
+          "gradient_norm": 12.795259475708008
+        },
+        {
+          "loss": 13.879850387573242,
+          "gradient_norm": 12.795259475708008
+        },
+        {
+          "loss": 13.879850387573242,
+          "gradient_norm": 12.795259475708008
+        },
+        {
+          "loss": 13.879850387573242,
+          "gradient_norm": 12.795259475708008
+        },
+        {
+          "loss": 13.879850387573242,
+          "gradient_norm": 12.795259475708008
+        },
+        {
+          "loss": 13.879850387573242,
+          "gradient_norm": 12.795259475708008
+        }
+      ],
+      "exe_sha": "342bdae44199231d2dfc4e33960154ba2c878f71b9e1f3851e2a08894d187e5b"
+    },
+    "fixed": {
+      "compiled_bytes": 14670405984,
+      "memory": {
+        "argument": 8830127748,
+        "temp": 5587596888,
+        "output": 252681348,
+        "alias": 0
+      },
+      "tuning_sha": "974f99cab8151528b044a3907346ccddd61a6a9836705d40b8450301ac85a10d",
+      "measured_ns": 5622559744,
+      "fraction": 0.87,
+      "samples_ns": [
+        5622559744.0,
+        5613440512.0,
+        5610179584.0,
+        5628448256.0,
+        5626921472.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.880313873291016,
+          "gradient_norm": 12.727724075317383
+        },
+        {
+          "loss": 13.880313873291016,
+          "gradient_norm": 12.727724075317383
+        },
+        {
+          "loss": 13.880313873291016,
+          "gradient_norm": 12.727724075317383
+        },
+        {
+          "loss": 13.880313873291016,
+          "gradient_norm": 12.727724075317383
+        },
+        {
+          "loss": 13.880313873291016,
+          "gradient_norm": 12.727724075317383
+        },
+        {
+          "loss": 13.880313873291016,
+          "gradient_norm": 12.727724075317383
+        },
+        {
+          "loss": 13.880313873291016,
+          "gradient_norm": 12.727724075317383
+        }
+      ],
+      "exe_sha": "50f091eaa6f454f302941dbad3df45bd296dcba3f156ebd58afa28e6d9a4c884"
+    }
+  },
+  "sft8-cp_sat-2-600": {
+    "plan_sha": "5ca7af2457787371224afc667c6e1749b3aea01aad62dd3147f2ceb3c8680628",
+    "objective_ns": 3328557558,
+    "before": {
+      "compiled_bytes": 14638331360,
+      "memory": {
+        "argument": 8210118916,
+        "temp": 6175531096,
+        "output": 252681348,
+        "alias": 0
+      },
+      "tuning_sha": "c1a983c4380af5dba87f8f4fd0bc495d602de40b76f88e4cea8a739fdc086e35",
+      "measured_ns": 4471696896,
+      "fraction": 0.9,
+      "samples_ns": [
+        4471696896.0,
+        4481416192.0,
+        4494078464.0,
+        4454470656.0,
+        4465959936.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        }
+      ],
+      "exe_sha": "abe191c720d1b928051b583c1dd918a32a2f8b5aeec1af00ff35b46b1a18d686"
+    },
+    "before_sync": {
+      "compiled_bytes": 14638318560,
+      "memory": {
+        "argument": 8210118916,
+        "temp": 6175518296,
+        "output": 252681348,
+        "alias": 0
+      },
+      "tuning_sha": "c1a983c4380af5dba87f8f4fd0bc495d602de40b76f88e4cea8a739fdc086e35",
+      "measured_ns": 4487057408,
+      "fraction": 0.9,
+      "samples_ns": [
+        4487057408.0,
+        4491759104.0,
+        4489926656.0,
+        4454696448.0,
+        4463617024.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        },
+        {
+          "loss": 13.872512817382812,
+          "gradient_norm": 12.79054069519043
+        }
+      ],
+      "exe_sha": "8c636f34cbe93a72dcc0776b4d20ecd50d13adc8075bff77c634db4feb9b16f4"
+    },
+    "fixed": {
+      "compiled_bytes": 14639165664,
+      "memory": {
+        "argument": 8210118916,
+        "temp": 6176365400,
+        "output": 252681348,
+        "alias": 0
+      },
+      "tuning_sha": "86730f036693c4a77a018fb2953970cf84b2f365b2c20793f57b80024e115fd0",
+      "measured_ns": 4205314304,
+      "fraction": 0.9,
+      "samples_ns": [
+        4224038400.0,
+        4195719680.0,
+        4205314304.0,
+        4191683840.0,
+        4208908544.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.880226135253906,
+          "gradient_norm": 12.848578453063965
+        },
+        {
+          "loss": 13.880226135253906,
+          "gradient_norm": 12.848578453063965
+        },
+        {
+          "loss": 13.880226135253906,
+          "gradient_norm": 12.848578453063965
+        },
+        {
+          "loss": 13.880226135253906,
+          "gradient_norm": 12.848578453063965
+        },
+        {
+          "loss": 13.880226135253906,
+          "gradient_norm": 12.848578453063965
+        },
+        {
+          "loss": 13.880226135253906,
+          "gradient_norm": 12.848578453063965
+        },
+        {
+          "loss": 13.880226135253906,
+          "gradient_norm": 12.848578453063965
+        }
+      ],
+      "exe_sha": "4611aa81b02276379da09488ebe8a98d82abad4bb8215fbe409d158c70be54da"
+    }
+  },
+  "sft8-cp_sat-2-900": {
+    "plan_sha": "e13fdbf41a82c21daca7b35b132a4b9dcef856a25af75f636d3fcf448cd7d581",
+    "objective_ns": 2437164024,
+    "before": {
+      "compiled_bytes": 14559298656,
+      "memory": {
+        "argument": 4940180612,
+        "temp": 9447832408,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "a6224ff16768897b9e9e9f79061f4543df5c01afa9ae86eba83210e1ec913506",
+      "measured_ns": 3046708480,
+      "fraction": 0.87,
+      "samples_ns": [
+        3059333888.0,
+        3032709376.0,
+        3039566080.0,
+        3046708480.0,
+        3064446720.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.87339973449707,
+          "gradient_norm": 12.778698921203613
+        },
+        {
+          "loss": 13.87339973449707,
+          "gradient_norm": 12.778698921203613
+        },
+        {
+          "loss": 13.87339973449707,
+          "gradient_norm": 12.778698921203613
+        },
+        {
+          "loss": 13.87339973449707,
+          "gradient_norm": 12.778698921203613
+        },
+        {
+          "loss": 13.87339973449707,
+          "gradient_norm": 12.778698921203613
+        },
+        {
+          "loss": 13.87339973449707,
+          "gradient_norm": 12.778698921203613
+        },
+        {
+          "loss": 13.87339973449707,
+          "gradient_norm": 12.778698921203613
+        }
+      ],
+      "exe_sha": "ca016f6afa53748001d67bc48cb97615dc74cd961fd846d9eee06bb47057d5a4"
+    },
+    "fixed": {
+      "compiled_bytes": 14570756448,
+      "memory": {
+        "argument": 4940180612,
+        "temp": 9459290200,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "a56fd9ef6536fe4867846066fdd2938edf844ba98f7db3779f85591bb8c189b5",
+      "measured_ns": 2757819904,
+      "fraction": 0.87,
+      "samples_ns": [
+        2775476736.0,
+        2765414656.0,
+        2757215488.0,
+        2746853888.0,
+        2757819904.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.873869895935059,
+          "gradient_norm": 12.783519744873047
+        },
+        {
+          "loss": 13.873869895935059,
+          "gradient_norm": 12.783519744873047
+        },
+        {
+          "loss": 13.873869895935059,
+          "gradient_norm": 12.783519744873047
+        },
+        {
+          "loss": 13.873869895935059,
+          "gradient_norm": 12.783519744873047
+        },
+        {
+          "loss": 13.873869895935059,
+          "gradient_norm": 12.783519744873047
+        },
+        {
+          "loss": 13.873869895935059,
+          "gradient_norm": 12.783519744873047
+        },
+        {
+          "loss": 13.873869895935059,
+          "gradient_norm": 12.783519744873047
+        }
+      ],
+      "exe_sha": "32ce320ab63f9ad6af19c234b0124bf87e947cb105d4a85e8119976060ed75c2"
+    }
+  },
+  "sft8-cp_sat-2-1800": {
+    "plan_sha": "547004b5336b1bd8b7fa448df0cafcb48151f8c259c33544198b093eb0128d32",
+    "objective_ns": 2007845911,
+    "before": {
+      "compiled_bytes": 14591180640,
+      "memory": {
+        "argument": 5124309636,
+        "temp": 9295585368,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "7ec1474d8caf10d192b05a33891930ed42564461c935d30e5c7571fc9ea4b7da",
+      "measured_ns": 2610599680,
+      "fraction": 0.9,
+      "samples_ns": [
+        2607779328.0,
+        2614321664.0,
+        2595053056.0,
+        2621444352.0,
+        2610599680.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        }
+      ],
+      "exe_sha": "2c42b0accdb93e4a9dd03bb3ffcb1055001f5f82a3ef9f4d2896ba513c053a57"
+    },
+    "before_sync": {
+      "compiled_bytes": 14591180640,
+      "memory": {
+        "argument": 5124309636,
+        "temp": 9295585368,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "7ec1474d8caf10d192b05a33891930ed42564461c935d30e5c7571fc9ea4b7da",
+      "measured_ns": 2599791104,
+      "fraction": 0.9,
+      "samples_ns": [
+        2600102144.0,
+        2596960768.0,
+        2593084160.0,
+        2599791104.0,
+        2601100800.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        },
+        {
+          "loss": 13.881258964538574,
+          "gradient_norm": 12.728401184082031
+        }
+      ],
+      "exe_sha": "c2d082cadb829e26a12b0a3ba182810b1f264d87910c58bdef2b26d0d25766b6"
+    },
+    "fixed": {
+      "compiled_bytes": 14556514656,
+      "memory": {
+        "argument": 5124309636,
+        "temp": 9260919384,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "aa07aca6afbe5ebead457f288a20bc8552b3541c29164c5b1c04ced4288fc246",
+      "measured_ns": 2158599168,
+      "fraction": 0.9,
+      "samples_ns": [
+        2176343296.0,
+        2161966080.0,
+        2154736896.0,
+        2158599168.0,
+        2156609024.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.877206802368164,
+          "gradient_norm": 12.734376907348633
+        },
+        {
+          "loss": 13.877206802368164,
+          "gradient_norm": 12.734376907348633
+        },
+        {
+          "loss": 13.877206802368164,
+          "gradient_norm": 12.734376907348633
+        },
+        {
+          "loss": 13.877206802368164,
+          "gradient_norm": 12.734376907348633
+        },
+        {
+          "loss": 13.877206802368164,
+          "gradient_norm": 12.734376907348633
+        },
+        {
+          "loss": 13.877206802368164,
+          "gradient_norm": 12.734376907348633
+        },
+        {
+          "loss": 13.877206802368164,
+          "gradient_norm": 12.734376907348633
+        }
+      ],
+      "exe_sha": "b97237c9dde713b6e92788743c4b03c8747b6e8cfff30e15040c6da47b6a458b"
+    }
+  },
+  "sft8-cp_sat-2-3600": {
+    "plan_sha": "72fc292f30f314396385221e76896c1240e7265a02438d8bf161feeea229785c",
+    "objective_ns": 1870096044,
+    "before": {
+      "compiled_bytes": 14582716768,
+      "memory": {
+        "argument": 4976936580,
+        "temp": 9434494552,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "e592565102a76d5c7b6501ec8e8314933b2090b8876af45c78c6f60298803c5b",
+      "measured_ns": 2371961088,
+      "fraction": 0.9,
+      "samples_ns": [
+        2371761152.0,
+        2372198144.0,
+        2374602240.0,
+        2371116032.0,
+        2371961088.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.876239776611328,
+          "gradient_norm": 12.793071746826172
+        },
+        {
+          "loss": 13.876239776611328,
+          "gradient_norm": 12.793071746826172
+        },
+        {
+          "loss": 13.876239776611328,
+          "gradient_norm": 12.793071746826172
+        },
+        {
+          "loss": 13.876239776611328,
+          "gradient_norm": 12.793071746826172
+        },
+        {
+          "loss": 13.876239776611328,
+          "gradient_norm": 12.793071746826172
+        },
+        {
+          "loss": 13.876239776611328,
+          "gradient_norm": 12.793071746826172
+        },
+        {
+          "loss": 13.876239776611328,
+          "gradient_norm": 12.793071746826172
+        }
+      ],
+      "exe_sha": "926cbdf37a3b85086037e2cc418484f2e60a7ea659367d1c632489a71986692f"
+    },
+    "fixed": {
+      "compiled_bytes": 14551629408,
+      "memory": {
+        "argument": 4976936580,
+        "temp": 9403407192,
+        "output": 171285636,
+        "alias": 0
+      },
+      "tuning_sha": "6ab6b116574c27bd9072335701f5c0f6bfa367ddff19f5bba9e9ce661c7ace5d",
+      "measured_ns": 1979936640,
+      "fraction": 0.87,
+      "samples_ns": [
+        1979936640.0,
+        1987585920.0,
+        1971095296.0,
+        1987065344.0,
+        1971692672.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.876424789428711,
+          "gradient_norm": 12.76844596862793
+        },
+        {
+          "loss": 13.876424789428711,
+          "gradient_norm": 12.76844596862793
+        },
+        {
+          "loss": 13.876424789428711,
+          "gradient_norm": 12.76844596862793
+        },
+        {
+          "loss": 13.876424789428711,
+          "gradient_norm": 12.76844596862793
+        },
+        {
+          "loss": 13.876424789428711,
+          "gradient_norm": 12.76844596862793
+        },
+        {
+          "loss": 13.876424789428711,
+          "gradient_norm": 12.76844596862793
+        },
+        {
+          "loss": 13.876424789428711,
+          "gradient_norm": 12.76844596862793
+        }
+      ],
+      "exe_sha": "8570bf35b7898f9afded3baaa92fad748c0edfd09dce626b391ea70b59ca7c2c"
+    }
+  },
+  "sft8-validated-3-300": {
+    "plan_sha": "262ea5d0ec5d590fec7d3ad2433284a546217ce8ada6cfdd9cbee47734cd2350",
+    "objective_ns": 4746241063,
+    "before": {
+      "compiled_bytes": 14446869728,
+      "memory": {
+        "argument": 4596240132,
+        "temp": 9501290840,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "ec8afe60cb289d4b31d500fc2ae1da6fec61f34650b1533b9979d09af035dad4",
+      "measured_ns": 6733159936,
+      "fraction": 0.87,
+      "samples_ns": [
+        6733159936.0,
+        6710588416.0,
+        6723122688.0,
+        6751171072.0,
+        6734206464.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        }
+      ],
+      "exe_sha": "05a01aded9a3a7c34379649f37490ce1c24a861cb7c5379da68c9dc8389bf44b"
+    },
+    "before_sync": {
+      "compiled_bytes": 14446719712,
+      "memory": {
+        "argument": 4596240132,
+        "temp": 9501140824,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "ec8afe60cb289d4b31d500fc2ae1da6fec61f34650b1533b9979d09af035dad4",
+      "measured_ns": 6779343872,
+      "fraction": 0.87,
+      "samples_ns": [
+        6792472064.0,
+        6803950080.0,
+        6767218176.0,
+        6779343872.0,
+        6772767232.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        },
+        {
+          "loss": 13.873751640319824,
+          "gradient_norm": 12.810925483703613
+        }
+      ],
+      "exe_sha": "a6555e75ecaae69c232b6b8ac87150787d647b9fb32913f87da0e38c5724e18c"
+    },
+    "fixed": {
+      "compiled_bytes": 14410107360,
+      "memory": {
+        "argument": 4596240132,
+        "temp": 9464528472,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "421339de14e2a05f5689bba358259b443156f3dfb63ef120fc281040c632e9a6",
+      "measured_ns": 5516272128,
+      "fraction": 0.87,
+      "samples_ns": [
+        5516272128.0,
+        5519309312.0,
+        5481429504.0,
+        5506444288.0,
+        5524354048.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.872912406921387,
+          "gradient_norm": 12.73512077331543
+        },
+        {
+          "loss": 13.872912406921387,
+          "gradient_norm": 12.73512077331543
+        },
+        {
+          "loss": 13.872912406921387,
+          "gradient_norm": 12.73512077331543
+        },
+        {
+          "loss": 13.872912406921387,
+          "gradient_norm": 12.73512077331543
+        },
+        {
+          "loss": 13.872912406921387,
+          "gradient_norm": 12.73512077331543
+        },
+        {
+          "loss": 13.872912406921387,
+          "gradient_norm": 12.73512077331543
+        },
+        {
+          "loss": 13.872912406921387,
+          "gradient_norm": 12.73512077331543
+        }
+      ],
+      "exe_sha": "d84908b50e7c881ab380515feeb9811425461282756b41f1c09eebc325da5c6f"
+    }
+  },
+  "sft8-cp_sat-3-600": {
+    "plan_sha": "189ff87a60648c0b0caf73580d72ce35aacf2cd49a48bdc24ee10210e1f0195a",
+    "objective_ns": 3375831874,
+    "before": {
+      "compiled_bytes": 14392019680,
+      "memory": {
+        "argument": 4608306180,
+        "temp": 9434374744,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "fc232d03046b7d9da7abb39d6d020d2434a29266da88d69fbc4d0b7604ec7d1b",
+      "measured_ns": 4081786368,
+      "fraction": 0.9,
+      "samples_ns": [
+        4081786368.0,
+        4064729088.0,
+        4083362560.0,
+        4098209024.0,
+        4081285888.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        }
+      ],
+      "exe_sha": "fda13d16fa7e664a567a27ca5a5e3a82e0b719881f8adcc74a4bac85fcff6a1f"
+    },
+    "before_sync": {
+      "compiled_bytes": 14390791392,
+      "memory": {
+        "argument": 4608306180,
+        "temp": 9433146456,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "fc232d03046b7d9da7abb39d6d020d2434a29266da88d69fbc4d0b7604ec7d1b",
+      "measured_ns": 4094828288,
+      "fraction": 0.9,
+      "samples_ns": [
+        4109090816.0,
+        4094828288.0,
+        4082389248.0,
+        4083410432.0,
+        4099323648.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        },
+        {
+          "loss": 13.884124755859375,
+          "gradient_norm": 12.823525428771973
+        }
+      ],
+      "exe_sha": "bba65d0ed3b1d7661cd41a529ff6e3e86e77afdbaaae6cfba4ce8ac2f3a0920d"
+    },
+    "fixed": {
+      "compiled_bytes": 14384451808,
+      "memory": {
+        "argument": 4608306180,
+        "temp": 9426806872,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "b148762962e784ee4e3385107f7c87fea45a727ad59dba761c5cb6e3480ecd20",
+      "measured_ns": 3720447232,
+      "fraction": 0.9,
+      "samples_ns": [
+        3739275776.0,
+        3720447232.0,
+        3725517824.0,
+        3706472960.0,
+        3717999872.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.881345748901367,
+          "gradient_norm": 12.830385208129883
+        },
+        {
+          "loss": 13.881345748901367,
+          "gradient_norm": 12.830385208129883
+        },
+        {
+          "loss": 13.881345748901367,
+          "gradient_norm": 12.830385208129883
+        },
+        {
+          "loss": 13.881345748901367,
+          "gradient_norm": 12.830385208129883
+        },
+        {
+          "loss": 13.881345748901367,
+          "gradient_norm": 12.830385208129883
+        },
+        {
+          "loss": 13.881345748901367,
+          "gradient_norm": 12.830385208129883
+        },
+        {
+          "loss": 13.881345748901367,
+          "gradient_norm": 12.830385208129883
+        }
+      ],
+      "exe_sha": "aa539350ef5069dea6cc47ee062a4cadf62d0c1efb5bdc924cad93dce4c4d180"
+    }
+  },
+  "sft8-validated-3-900": {
+    "plan_sha": "c90676514862a030d7f9737f2bd1ad483c6edb407f59cdbe40a0cd3ae57e5a00",
+    "objective_ns": 2043671219,
+    "before": {
+      "compiled_bytes": 14450713568,
+      "memory": {
+        "argument": 4834003204,
+        "temp": 9267371608,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "03d9b718d03b51d5b38d74728ec7457bda61db0eac8c4682ec8e085ad3646c59",
+      "measured_ns": 2996559360,
+      "fraction": 0.9,
+      "samples_ns": [
+        2996559360.0,
+        2992428544.0,
+        2971815168.0,
+        3006172928.0,
+        2999265280.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        }
+      ],
+      "exe_sha": "3de92aa28b1d12570ab9695f1144205a0f577ac314e835a43b20bd5dd706ed30"
+    },
+    "before_sync": {
+      "compiled_bytes": 14446847200,
+      "memory": {
+        "argument": 4834003204,
+        "temp": 9263505240,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "03d9b718d03b51d5b38d74728ec7457bda61db0eac8c4682ec8e085ad3646c59",
+      "measured_ns": 3011089920,
+      "fraction": 0.9,
+      "samples_ns": [
+        3011089920.0,
+        3004695296.0,
+        3013899776.0,
+        2998137344.0,
+        3013960448.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        },
+        {
+          "loss": 13.880366325378418,
+          "gradient_norm": 12.780685424804688
+        }
+      ],
+      "exe_sha": "91768c9efdb00a2624dc9c8f15112bb471f19e8a25c5c675587aef1ace8c8e9d"
+    },
+    "fixed": {
+      "compiled_bytes": 14452060128,
+      "memory": {
+        "argument": 4834003204,
+        "temp": 9268718168,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "f0e0ae76d4fa2a2a0a98e2395a4645ef71dcfdd5a860341e6096b1a09cc04de8",
+      "measured_ns": 2644498432,
+      "fraction": 0.87,
+      "samples_ns": [
+        2671053056.0,
+        2644024320.0,
+        2634079488.0,
+        2644498432.0,
+        2660425984.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.879743576049805,
+          "gradient_norm": 12.817699432373047
+        },
+        {
+          "loss": 13.879743576049805,
+          "gradient_norm": 12.817699432373047
+        },
+        {
+          "loss": 13.879743576049805,
+          "gradient_norm": 12.817699432373047
+        },
+        {
+          "loss": 13.879743576049805,
+          "gradient_norm": 12.817699432373047
+        },
+        {
+          "loss": 13.879743576049805,
+          "gradient_norm": 12.817699432373047
+        },
+        {
+          "loss": 13.879743576049805,
+          "gradient_norm": 12.817699432373047
+        },
+        {
+          "loss": 13.879743576049805,
+          "gradient_norm": 12.817699432373047
+        }
+      ],
+      "exe_sha": "f8263dbd3f5f3b5edc1ad44cf8748cb684bba775217bbd4099bfa33008095730"
+    }
+  },
+  "sft8-cp_sat-3-1800": {
+    "plan_sha": "e4b9fe61dd4c7c78e234d6f8e6e53bf19613a6aed1bccb6a2ce1e41f144e429f",
+    "objective_ns": 1955456001,
+    "before": {
+      "compiled_bytes": 14954624224,
+      "memory": {
+        "argument": 4925137156,
+        "temp": 9680148312,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "407f0b33cbfd406aea26be8b6ddba4f08cded81a030b6c90ab2af858f07ba1b9",
+      "measured_ns": 2671930624,
+      "fraction": 0.89,
+      "samples_ns": [
+        2672013824.0,
+        2662553600.0,
+        2669808384.0,
+        2690612224.0,
+        2671930624.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.873029708862305,
+          "gradient_norm": 12.764493942260742
+        },
+        {
+          "loss": 13.873029708862305,
+          "gradient_norm": 12.764493942260742
+        },
+        {
+          "loss": 13.873029708862305,
+          "gradient_norm": 12.764493942260742
+        },
+        {
+          "loss": 13.873029708862305,
+          "gradient_norm": 12.764493942260742
+        },
+        {
+          "loss": 13.873029708862305,
+          "gradient_norm": 12.764493942260742
+        },
+        {
+          "loss": 13.873029708862305,
+          "gradient_norm": 12.764493942260742
+        },
+        {
+          "loss": 13.873029708862305,
+          "gradient_norm": 12.764493942260742
+        }
+      ],
+      "exe_sha": "eaf1020e9316ad64ab7db6d363cf41ac35ab625365a941b94bce4765b870e690"
+    },
+    "fixed": {
+      "compiled_bytes": 14447049184,
+      "memory": {
+        "argument": 4925137156,
+        "temp": 9172573272,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "2d99845fdb8ffbb21f421b67435e7be366ddd9f05ccd4e45b4b84b8da8f13ab9",
+      "measured_ns": 2388684800,
+      "fraction": 0.87,
+      "samples_ns": [
+        2395993856.0,
+        2416954880.0,
+        2388684800.0,
+        2380272896.0,
+        2386777088.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.87602424621582,
+          "gradient_norm": 12.747599601745605
+        },
+        {
+          "loss": 13.87602424621582,
+          "gradient_norm": 12.747599601745605
+        },
+        {
+          "loss": 13.87602424621582,
+          "gradient_norm": 12.747599601745605
+        },
+        {
+          "loss": 13.87602424621582,
+          "gradient_norm": 12.747599601745605
+        },
+        {
+          "loss": 13.87602424621582,
+          "gradient_norm": 12.747599601745605
+        },
+        {
+          "loss": 13.87602424621582,
+          "gradient_norm": 12.747599601745605
+        },
+        {
+          "loss": 13.87602424621582,
+          "gradient_norm": 12.747599601745605
+        }
+      ],
+      "exe_sha": "a1883ea2003697d0cdbabdb73fa4d91c1a54062637a3f660bdb60164c966bc43"
+    }
+  },
+  "sft8-cp_sat-3-3600": {
+    "plan_sha": "ee1f90a757948c53f247d1fef441314380b0badb0d89cd18a9267747d46586ab",
+    "objective_ns": 1800763330,
+    "before": {
+      "compiled_bytes": 15289134304,
+      "memory": {
+        "argument": 6144727044,
+        "temp": 8795068504,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "656f637dbadb6b64cc50c5490c4a394d2566cc98573631d15ac05a87eabc8725"
+    },
+    "before_sync": {
+      "compiled_bytes": 15288433120,
+      "memory": {
+        "argument": 6144727044,
+        "temp": 8794367320,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "656f637dbadb6b64cc50c5490c4a394d2566cc98573631d15ac05a87eabc8725"
+    },
+    "fixed": {
+      "compiled_bytes": 14517703648,
+      "memory": {
+        "argument": 6144727044,
+        "temp": 8023637848,
+        "output": 349338756,
+        "alias": 0
+      },
+      "tuning_sha": "eefae442793c3907c631b88e46750af695e93bb56ffb771e49ea255fac3b2674",
+      "measured_ns": 2319330304,
+      "fraction": 0.87,
+      "samples_ns": [
+        2342258688.0,
+        2319330304.0,
+        2313285120.0,
+        2317838592.0,
+        2339631360.0
+      ],
+      "metrics": [
+        {
+          "loss": 13.869067192077637,
+          "gradient_norm": 12.772759437561035
+        },
+        {
+          "loss": 13.869067192077637,
+          "gradient_norm": 12.772759437561035
+        },
+        {
+          "loss": 13.869067192077637,
+          "gradient_norm": 12.772759437561035
+        },
+        {
+          "loss": 13.869067192077637,
+          "gradient_norm": 12.772759437561035
+        },
+        {
+          "loss": 13.869067192077637,
+          "gradient_norm": 12.772759437561035
+        },
+        {
+          "loss": 13.869067192077637,
+          "gradient_norm": 12.772759437561035
+        },
+        {
+          "loss": 13.869067192077637,
+          "gradient_norm": 12.772759437561035
+        }
+      ],
+      "exe_sha": "0916b19b3d8f032cdeb741915b274daa091c18ce14e736d940681e6c500634d5"
+    }
+  }
+}

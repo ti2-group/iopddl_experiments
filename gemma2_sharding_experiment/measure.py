@@ -18,6 +18,7 @@ from experiment import (ARMS, GPU_BUDGETS, MESHES, OUTPUT_TOKENS, SEEDS, SOLVERS
                         case_iter, checkpoints, configure_runtime, optimizer_for, read,
                         save, trial_dir, workload_dir)
 from optimize import checkpoint_hash
+from verify_alice import references
 
 
 def sha(path):
@@ -67,7 +68,12 @@ def time_workload(work, executable, workload):
             raise RuntimeError(f"Optimizer validation failed for {changed} adapter B matrices")
         timing.update(metrics=metrics, updated_b_matrices=changed)
     else:
+        reference = references()[workload]["generated_ids"]
+        matches = [a == b for a, b in zip(generated[0].tolist(), reference, strict=True)]
         timing.update(prompt_tokens=work.prompt.shape[1], output_tokens=generated.size,
+                      a6000_matching_positions=sum(matches),
+                      a6000_first_mismatch=next((i for i, equal in enumerate(matches, 1)
+                                                 if not equal), None),
                       output_tokens_per_s=generated.size * 1e9 / median,
                       generated_ids=generated[0].tolist())
     return timing
@@ -98,7 +104,7 @@ def gpu_step(args):
         if sha(batch_path) != sha(args.batch):
             raise RuntimeError("The measurement batch differs from the solver export")
         assignment = Assignment.load(args.assignment)
-        optimizer = optimizer_for(args.mesh)
+        optimizer = optimizer_for(args.mesh, workload=args.workload)
         plan = optimizer.replay(work.step, *work.abstract_inputs(), assignment=assignment,
                                 compiled_memory_budget=cap, replicated_args=work.replicated_args)
         executable = plan.executable
@@ -164,7 +170,12 @@ def measure_case(args):
         print(f"No verified plan to replay for {trial}")
         return True
     base = workload_dir(args.run, args.mesh, args.workload) / args.arm
-    if checkpoint_hash(args.checkpoint) != read(base / "inputs.json")["checkpoint_config"]:
+    inputs = read(base / "inputs.json")
+    if args.workload != "sft":
+        prompt_hash = references()[args.workload]["prompt_fixture_sha256"]
+        if inputs.get("prompt_sha256") != prompt_hash:
+            raise ValueError("The replay prompt differs from export")
+    if checkpoint_hash(args.checkpoint) != inputs["checkpoint_config"]:
         raise ValueError("The replay checkpoint configuration differs from export")
     ok = True
     for label, record in solve["plans"].items():
@@ -234,7 +245,7 @@ def measure(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mesh", choices=("1", *MESHES), required=True)
-    parser.add_argument("--workload", choices=WORKLOADS["2"])
+    parser.add_argument("--workload", choices=WORKLOADS["8"])
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--run", type=Path)
     parser.add_argument("--from-run", help="Copy replay inputs from HOST:/path/to/run")

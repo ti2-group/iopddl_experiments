@@ -1,0 +1,15 @@
+case,sample,pairs,prior_correct,revised_correct,prior_selected_median_s,revised_selected_median_s
+sft4,all,254,229,229,1.5111,1.5111
+sft4,seeds-4-10-only,112,103,103,1.5115,1.5115
+short4,all,0,0,0,3.3219,3.3219
+short4,seeds-4-10-only,0,0,0,3.322,3.322
+medium4,all,15,0,0,5.3798,5.3798
+medium4,seeds-4-10-only,0,0,0,5.3761,5.3761
+sft8,all,729,604,629,1.0024,1.0024
+sft8,seeds-4-10-only,271,229,217,2.2705,1.6774
+short8,all,335,324,332,2.254,2.2449
+short8,seeds-4-10-only,127,119,125,2.254,2.2449
+medium8,all,1017,952,959,3.7182,3.7182
+medium8,seeds-4-10-only,463,443,439,3.7073,3.7073
+long8,all,805,696,721,11.4683,10.5455
+long8,seeds-4-10-only,328,281,293,11.4776,10.5455

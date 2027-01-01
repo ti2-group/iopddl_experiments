@@ -10,9 +10,10 @@ from experiment import (MESHES, OUTPUT_TOKENS, PROMPT_LENGTHS, WORKLOADS, case_i
 
 FIELDS = (
     "workload", "devices", "mesh", "prompt_tokens", "output_tokens", "output_tokens_per_s",
+    "a6000_matching_positions", "a6000_first_mismatch",
     "crosscuts", "solver", "seed", "checkpoint", "cutoff_s",
     "solve_status", "solve_exit_code", "solve_host", "solve_job_id", "first_feasible_s", "score_published_s",
-    "solve_elapsed_s", "objective_ns", "objective_s", "live_peak_bytes",
+    "solve_elapsed_s", "raw_objective_ns", "normalization_ns", "objective_ns", "objective_s", "live_peak_bytes",
     "assignment_sha256", "replay_status", "replay_host", "replay_job_id", "scheduler", "compiled_peak_bytes",
     "compile_s", "gpu_median_s", "warmup_ns", "samples_ns", "loss",
     "gradient_norm", "updated_b_matrices", "artifacts",
@@ -44,6 +45,8 @@ def rows(run):
                 "first_feasible_s": solve.get("first_feasible_s"),
                 "solve_elapsed_s": solve.get("elapsed_seconds"),
                 "score_published_s": plan.get("publication_s"),
+                "raw_objective_ns": plan.get("raw_objective_ns", plan.get("objective_ns")),
+                "normalization_ns": plan.get("normalization_ns"),
                 "objective_ns": plan.get("objective_ns"),
                 "objective_s": plan["objective_ns"] / 1e9 if plan else None,
                 "live_peak_bytes": plan.get("live_peak_bytes"),
@@ -86,19 +89,39 @@ def replay_fields(slot, replay):
                           gradient_norm=timing["metrics"][-1]["gradient_norm"],
                           updated_b_matrices=timing["updated_b_matrices"])
         else:
-            result.update(output_tokens_per_s=timing["output_tokens_per_s"])
+            result.update(output_tokens_per_s=timing["output_tokens_per_s"],
+                          a6000_matching_positions=timing.get("a6000_matching_positions"),
+                          a6000_first_mismatch=timing.get("a6000_first_mismatch"))
     return result
 
+
+PILOT_FIELDS = ("mesh", "workload", "solver", "seed", "checkpoint",
+                "raw_objective_ns", "normalization_ns", "objective_ns",
+                "measured_ns", "status")
+
+
+def pilot_rows(run):
+    for row in rows(run):
+        if row["solver"] == "baseline" or row["checkpoint"] == "returned":
+            continue
+        measured = row.get("gpu_median_s")
+        yield {
+            **{k: row.get(k) for k in PILOT_FIELDS},
+            "mesh": row["devices"],
+            "status": "ok" if measured is not None else row["replay_status"],
+            "measured_ns": round(measured * 1e9) if measured is not None else None,
+        }
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
     parser.add_argument("--output", type=Path, default=Path("results.csv"))
+    parser.add_argument("--pilot", action="store_true", help="Use the compact Alice plotting schema")
     args = parser.parse_args()
     with args.output.open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, FIELDS)
+        writer = csv.DictWriter(stream, PILOT_FIELDS if args.pilot else FIELDS)
         writer.writeheader()
-        writer.writerows(rows(args.run))
+        writer.writerows(pilot_rows(args.run) if args.pilot else rows(args.run))
 
 
 if __name__ == "__main__":

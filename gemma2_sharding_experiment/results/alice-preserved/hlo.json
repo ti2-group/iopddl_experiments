@@ -1,0 +1,271 @@
+{
+  "sft8-iopddl-2-300": {
+    "old": {
+      "peak": 14546187744,
+      "all-gather": 4,
+      "gather_output_bytes": 1180160,
+      "all-reduce": 6
+    },
+    "default": {
+      "peak": 14509161696,
+      "all-gather": 4,
+      "gather_output_bytes": 1180160,
+      "all-reduce": 6
+    }
+  },
+  "sft8-cp_sat-1-300": {
+    "old": {
+      "peak": 27904310752,
+      "all-reduce": 149,
+      "all-gather": 1496,
+      "gather_output_bytes": 50109741568,
+      "bf16 36864,4608": 138
+    },
+    "default": {
+      "peak": 27684029920,
+      "all-reduce": 287,
+      "all-gather": 1356,
+      "gather_output_bytes": 2823391744
+    },
+    "sync": {
+      "peak": 14593157088,
+      "all-reduce": 287,
+      "all-gather": 1104,
+      "gather_output_bytes": 2431166464
+    }
+  },
+  "sft8-cp_sat-1-600": {
+    "old": {
+      "peak": 32409413088,
+      "all-gather": 1200,
+      "gather_output_bytes": 50347485184,
+      "all-reduce": 105,
+      "bf16 36864,4608": 138
+    },
+    "default": {
+      "peak": 30019111392,
+      "all-reduce": 151,
+      "all-gather": 1192,
+      "gather_output_bytes": 3091098112
+    },
+    "sync": {
+      "peak": 14573716960,
+      "all-reduce": 151,
+      "all-gather": 918,
+      "gather_output_bytes": 2304047104
+    }
+  },
+  "sft8-cp_sat-1-900": {
+    "old": {
+      "peak": 33065124064,
+      "all-gather": 1204,
+      "gather_output_bytes": 49681528832,
+      "bf16 36864,4608": 138,
+      "all-reduce": 145
+    },
+    "default": {
+      "peak": 30476170976,
+      "all-gather": 1150,
+      "gather_output_bytes": 2173519872,
+      "all-reduce": 189
+    },
+    "sync": {
+      "peak": 14594806496,
+      "all-gather": 916,
+      "gather_output_bytes": 1936361472,
+      "all-reduce": 189
+    }
+  },
+  "sft8-cp_sat-1-1800": {
+    "old": {
+      "peak": 20002233824,
+      "all-reduce": 195,
+      "all-gather": 730,
+      "gather_output_bytes": 49687062528,
+      "bf16 36864,4608": 138,
+      "f32 2,128,256000": 2
+    },
+    "default": {
+      "peak": 17395151584,
+      "all-reduce": 197,
+      "all-gather": 578,
+      "gather_output_bytes": 2307421696,
+      "f32 2,128,256000": 2
+    },
+    "sync": {
+      "peak": 14602910432,
+      "all-reduce": 197,
+      "all-gather": 566,
+      "gather_output_bytes": 2263641600,
+      "f32 2,128,256000": 2
+    }
+  },
+  "sft8-cp_sat-1-3600": {
+    "old": {
+      "peak": 32280748512,
+      "all-gather": 640,
+      "gather_output_bytes": 18698142208,
+      "bf16 36864,4608": 48,
+      "all-reduce": 231
+    },
+    "default": {
+      "peak": 14859939808,
+      "all-gather": 370,
+      "gather_output_bytes": 1565544960,
+      "all-reduce": 145
+    }
+  },
+  "sft8-cp_sat-2-300": {
+    "old": {
+      "peak": 14661939296,
+      "all-gather": 1125,
+      "gather_output_bytes": 8603366400,
+      "all-reduce": 454,
+      "bf16 4096,4608": 44,
+      "f32 2,128,36864": 44
+    },
+    "default": {
+      "peak": 14670405984,
+      "all-gather": 1127,
+      "gather_output_bytes": 6909981696,
+      "all-reduce": 456,
+      "f32 2,128,36864": 44
+    }
+  },
+  "sft8-cp_sat-2-600": {
+    "old": {
+      "peak": 14638331360,
+      "all-gather": 925,
+      "gather_output_bytes": 5813012480,
+      "all-reduce": 461,
+      "bf16 4096,4608": 44
+    },
+    "default": {
+      "peak": 14639165664,
+      "all-gather": 973,
+      "gather_output_bytes": 4124276736,
+      "all-reduce": 461
+    }
+  },
+  "sft8-cp_sat-2-900": {
+    "old": {
+      "peak": 14559298656,
+      "all-gather": 866,
+      "gather_output_bytes": 3245700096,
+      "all-reduce": 807,
+      "bf16 4096,4608": 44
+    },
+    "default": {
+      "peak": 14570756448,
+      "all-gather": 730,
+      "gather_output_bytes": 1571034112,
+      "all-reduce": 809
+    }
+  },
+  "sft8-cp_sat-2-1800": {
+    "old": {
+      "peak": 14591180640,
+      "all-gather": 616,
+      "gather_output_bytes": 3576366592,
+      "all-reduce": 773,
+      "bf16 4096,4608": 44
+    },
+    "default": {
+      "peak": 14556514656,
+      "all-gather": 524,
+      "gather_output_bytes": 1043219968,
+      "all-reduce": 775
+    }
+  },
+  "sft8-cp_sat-2-3600": {
+    "old": {
+      "peak": 14582716768,
+      "all-gather": 562,
+      "gather_output_bytes": 3403015680,
+      "all-reduce": 725,
+      "bf16 4096,4608": 44
+    },
+    "default": {
+      "peak": 14551629408,
+      "all-gather": 470,
+      "gather_output_bytes": 912762368,
+      "all-reduce": 773
+    }
+  },
+  "sft8-validated-3-300": {
+    "old": {
+      "peak": 14446869728,
+      "all-reduce": 242,
+      "all-gather": 1668,
+      "gather_output_bytes": 13328302080,
+      "bf16 1152,36864": 46,
+      "bf16 4608,4096": 46
+    },
+    "default": {
+      "peak": 14410107360,
+      "all-reduce": 357,
+      "all-gather": 1302,
+      "gather_output_bytes": 5857458176
+    }
+  },
+  "sft8-cp_sat-3-600": {
+    "old": {
+      "peak": 14392019680,
+      "all-reduce": 465,
+      "all-gather": 1487,
+      "gather_output_bytes": 6323218688,
+      "bf16 4608,4096": 46
+    },
+    "default": {
+      "peak": 14384451808,
+      "all-reduce": 509,
+      "all-gather": 1165,
+      "gather_output_bytes": 3455894016
+    }
+  },
+  "sft8-validated-3-900": {
+    "old": {
+      "peak": 14450713568,
+      "all-reduce": 748,
+      "all-gather": 831,
+      "gather_output_bytes": 4423250944,
+      "bf16 4608,4096": 46
+    },
+    "default": {
+      "peak": 14452060128,
+      "all-reduce": 842,
+      "all-gather": 655,
+      "gather_output_bytes": 898245632
+    }
+  },
+  "sft8-cp_sat-3-1800": {
+    "old": {
+      "peak": 14954624224,
+      "all-reduce": 926,
+      "all-gather": 647,
+      "gather_output_bytes": 3468101120,
+      "bf16 4608,4096": 46
+    },
+    "default": {
+      "peak": 14447049184,
+      "all-reduce": 880,
+      "all-gather": 515,
+      "gather_output_bytes": 816145408
+    }
+  },
+  "sft8-cp_sat-3-3600": {
+    "old": {
+      "peak": 15289134304,
+      "all-reduce": 1058,
+      "all-gather": 607,
+      "gather_output_bytes": 3418336000,
+      "bf16 4608,4096": 46
+    },
+    "default": {
+      "peak": 14517703648,
+      "all-reduce": 1058,
+      "all-gather": 429,
+      "gather_output_bytes": 751022592
+    }
+  }
+}

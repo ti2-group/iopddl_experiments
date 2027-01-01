@@ -1,0 +1,960 @@
+[
+  {
+    "name": "sft8-cp_sat-1-900",
+    "layout_id": "d068f4d46cf36fe1caefd03a06b0287b29e38361fa7f37f8d2429a5e05b0bbdc",
+    "objective_ns": 3344832885,
+    "planned_bytes": 11784558512,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 30476170976,
+        "memory": {
+          "argument": 5409565700,
+          "temp": 24895319640,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14594806496,
+        "memory": {
+          "argument": 5409565700,
+          "temp": 9013955160,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-1-1800",
+    "layout_id": "85677f1adf4b9342386503007695a76d63a84a5271f09aad68f6c22f1a6e3c73",
+    "objective_ns": 2880383723,
+    "planned_bytes": 11331034128,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 17395151584,
+        "memory": {
+          "argument": 5253541124,
+          "temp": 11970324824,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14602910432,
+        "memory": {
+          "argument": 5253541124,
+          "temp": 9178083672,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-validated-3-900",
+    "layout_id": "add909a92fa21f7bbe32e0c2edc679524cc20e13db74fbe403a9eefddc458399",
+    "objective_ns": 2043671219,
+    "planned_bytes": 7185186000,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 14452060128,
+        "memory": {
+          "argument": 4834003204,
+          "temp": 9268718168,
+          "output": 349338756,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [
+      {
+        "mode": "compiled",
+        "fraction": 0.9,
+        "reason": "nccl_oom"
+      }
+    ],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-1-600",
+    "layout_id": "55579b6501821b387f65b43a1a4a7ee80e6c726a7de23d310ad63fd2c746e26a",
+    "objective_ns": 3400415794,
+    "planned_bytes": 11568565016,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 30019111392,
+        "memory": {
+          "argument": 5406827012,
+          "temp": 24440998744,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14573716960,
+        "memory": {
+          "argument": 5406827012,
+          "temp": 8995604312,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-1-300",
+    "layout_id": "54b643e73f93e61af7a020653b14ef41f9b00ac65127f523f4c9ba36b7105e07",
+    "objective_ns": 4712826999,
+    "planned_bytes": 11420222000,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 27684029920,
+        "memory": {
+          "argument": 5351834372,
+          "temp": 22160909912,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14593157088,
+        "memory": {
+          "argument": 5351834372,
+          "temp": 9070037080,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-5-300",
+    "layout_id": "ffcb74048e5de444d320f0e6afaad85edc6151f27352f3865e5d8d79e10e7c93",
+    "objective_ns": 6219529312,
+    "planned_bytes": 14697323988,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 16893167712,
+        "memory": {
+          "argument": 5446802820,
+          "temp": 11275079256,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14616307296,
+        "memory": {
+          "argument": 5446802820,
+          "temp": 8998218840,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-6-300",
+    "layout_id": "e41520053fee9d5d3ad0c874895295c642fbaf724c4c886425e6e4c3eba1172b",
+    "objective_ns": 7359648439,
+    "planned_bytes": 14905927760,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 25959436768,
+        "memory": {
+          "argument": 11309703428,
+          "temp": 14356354136,
+          "output": 293379204,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 25959435232,
+        "memory": {
+          "argument": 11309703428,
+          "temp": 14356352600,
+          "output": 293379204,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      }
+    ],
+    "attempts": [],
+    "final": "over_budget",
+    "fraction": null
+  },
+  {
+    "name": "sft8-cp_sat-4-600",
+    "layout_id": "24fda2c283a605dd27ca8f7c118edd50d1b4c7a53405f1d4ea84a31202bd0f08",
+    "objective_ns": 4724045928,
+    "planned_bytes": 14985942356,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 25635542496,
+        "memory": {
+          "argument": 4657324292,
+          "temp": 20806932568,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14554299360,
+        "memory": {
+          "argument": 4657324292,
+          "temp": 9725689432,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-5-600",
+    "layout_id": "9f6b3d0ab591c7855a6fa557770cd29b2ffcf46ff2313f51739b14f6cd8beb13",
+    "objective_ns": 3450964267,
+    "planned_bytes": 11928350488,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 24117657056,
+        "memory": {
+          "argument": 5267421188,
+          "temp": 18678950232,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14589554656,
+        "memory": {
+          "argument": 5267421188,
+          "temp": 9150847832,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-6-600",
+    "layout_id": "9d3682b2cca047296dfb9b8bdd0edd919d02602bd347df75b02dacb5556c3f57",
+    "objective_ns": 4945716969,
+    "planned_bytes": 12999150928,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 23052411744,
+        "memory": {
+          "argument": 9485715588,
+          "temp": 13273316952,
+          "output": 293379204,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14774848352,
+        "memory": {
+          "argument": 9485715588,
+          "temp": 4995753560,
+          "output": 293379204,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [
+      {
+        "mode": "sync",
+        "fraction": 0.89,
+        "reason": "nccl_oom"
+      }
+    ],
+    "final": "ok",
+    "fraction": 0.88
+  },
+  {
+    "name": "sft8-cp_sat-7-600",
+    "layout_id": "33ebc9f82727b5f86d47f9f25fbef740b1603909282b7097ebd10bf9f48719e8",
+    "objective_ns": 2796097856,
+    "planned_bytes": 12768902612,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 25043609312,
+        "memory": {
+          "argument": 6614868484,
+          "temp": 18257455192,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14650173920,
+        "memory": {
+          "argument": 6614868484,
+          "temp": 7864019800,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-4-900",
+    "layout_id": "17285d30e64f992d2288b23679a804a3d387ebed52013bbe2b1e8a6f97a2fe52",
+    "objective_ns": 3860803486,
+    "planned_bytes": 14065327440,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 18313532640,
+        "memory": {
+          "argument": 4687137284,
+          "temp": 13455109720,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14547195104,
+        "memory": {
+          "argument": 4687137284,
+          "temp": 9688772184,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-5-900",
+    "layout_id": "3611bcc7985d2a1e4852c16fc8daa2cfb90f78ca4b2a883a16222128795d0db4",
+    "objective_ns": 3128591476,
+    "planned_bytes": 11193173524,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 22541536992,
+        "memory": {
+          "argument": 5046384388,
+          "temp": 17323866968,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14571253728,
+        "memory": {
+          "argument": 5046384388,
+          "temp": 9353583704,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-7-900",
+    "layout_id": "6ce45b78c1f4e7253b2d8c8d3bbb0b0890d3f88d64647b2107b2d328a99b6eab",
+    "objective_ns": 2578755041,
+    "planned_bytes": 12607739920,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 15266279136,
+        "memory": {
+          "argument": 6451513604,
+          "temp": 8643479896,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14636789216,
+        "memory": {
+          "argument": 6451513604,
+          "temp": 8013989976,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-8-300",
+    "layout_id": "7ec2355418a89c266bd9ffba813b062da39eabceab7a81ebb19ee92e6250da39",
+    "objective_ns": 8674248123,
+    "planned_bytes": 13054690836,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 41749479392,
+        "memory": {
+          "argument": 9008044804,
+          "temp": 31371257944,
+          "output": 1370176644,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 15146251232,
+        "memory": {
+          "argument": 9008044804,
+          "temp": 4768029784,
+          "output": 1370176644,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      }
+    ],
+    "attempts": [],
+    "final": "over_budget",
+    "fraction": null
+  },
+  {
+    "name": "sft8-cp_sat-8-600",
+    "layout_id": "18d15a2387d63ae8d4f9d3f1f90bda96b994f17351dcf53438f6e988dbeb9f45",
+    "objective_ns": 4821752604,
+    "planned_bytes": 12968777360,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 43371118048,
+        "memory": {
+          "argument": 8852515588,
+          "temp": 33166513752,
+          "output": 1352088708,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 13758090976,
+        "memory": {
+          "argument": 8852515588,
+          "temp": 3553486680,
+          "output": 1352088708,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-4-1800",
+    "layout_id": "ca77c00ac5d69e19b6dff8f0a16d4224851cfd72eff37afc321c363f9dbb4747",
+    "objective_ns": 3224895744,
+    "planned_bytes": 11037597776,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 20329624800,
+        "memory": {
+          "argument": 4822791684,
+          "temp": 15335547480,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14557384160,
+        "memory": {
+          "argument": 4822791684,
+          "temp": 9563306840,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-5-1800",
+    "layout_id": "5a813495d6b145b4d3ce49a4a276c342e6512022cf393dc57725b13839d847db",
+    "objective_ns": 2852559418,
+    "planned_bytes": 7999188248,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 31425136096,
+        "memory": {
+          "argument": 4987023876,
+          "temp": 26266826584,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14589417184,
+        "memory": {
+          "argument": 4987023876,
+          "temp": 9431107672,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-6-1800",
+    "layout_id": "66f6eb11e7ecdccd297479eb1cf86482c4f94bee882a5e5498a2ee5332f8180a",
+    "objective_ns": 2357491734,
+    "planned_bytes": 11391294960,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 18442229216,
+        "memory": {
+          "argument": 8886874884,
+          "temp": 9379546712,
+          "output": 175807620,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14752829920,
+        "memory": {
+          "argument": 8886874884,
+          "temp": 5690147416,
+          "output": 175807620,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.89
+  },
+  {
+    "name": "sft8-cp_sat-8-900",
+    "layout_id": "e73f6bf5baf82feca384839b65ef8ac6048ff4faab837e6de5b779f1050761cc",
+    "objective_ns": 4756952702,
+    "planned_bytes": 10725093908,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 41305100768,
+        "memory": {
+          "argument": 7711175428,
+          "temp": 32241836632,
+          "output": 1352088708,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 13678440160,
+        "memory": {
+          "argument": 7711175428,
+          "temp": 4615176024,
+          "output": 1352088708,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-7-1800",
+    "layout_id": "af7fd6855b44675907dd0352c2a9fac8ac03a255ec3e2c1c3bc42f70699488b4",
+    "objective_ns": 2093839622,
+    "planned_bytes": 14009752976,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 21218299360,
+        "memory": {
+          "argument": 7845709316,
+          "temp": 13201304408,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14729551584,
+        "memory": {
+          "argument": 7845709316,
+          "temp": 6712556632,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.89
+  },
+  {
+    "name": "sft8-cp_sat-9-300",
+    "layout_id": "04936c8c4baf6152bbf1d1f18a01914c35b13be88d490a700438125c44736857",
+    "objective_ns": 5296122691,
+    "planned_bytes": 15031163672,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 26307442656,
+        "memory": {
+          "argument": 9950579204,
+          "temp": 15719248216,
+          "output": 637615236,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 26020831456,
+        "memory": {
+          "argument": 9950579204,
+          "temp": 15432637016,
+          "output": 637615236,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      }
+    ],
+    "attempts": [],
+    "final": "over_budget",
+    "fraction": null
+  },
+  {
+    "name": "sft8-cp_sat-9-600",
+    "layout_id": "6bc264512c8608159bc5d77530f6838b855ebe8a3d755eeaeda73dc1b2f6d803",
+    "objective_ns": 3156343864,
+    "planned_bytes": 12497566224,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 27408569440,
+        "memory": {
+          "argument": 8396216708,
+          "temp": 18433523288,
+          "output": 578829444,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14415209056,
+        "memory": {
+          "argument": 8396216708,
+          "temp": 5440162904,
+          "output": 578829444,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-8-1800",
+    "layout_id": "ac6426058b0e00d053821bd4160172cc6df3532c6909ccf48d5ed8ce55810bb6",
+    "objective_ns": 2669311934,
+    "planned_bytes": 9208808464,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 31128637152,
+        "memory": {
+          "argument": 6769021700,
+          "temp": 23610646360,
+          "output": 748969092,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14138370528,
+        "memory": {
+          "argument": 6769021700,
+          "temp": 6620379736,
+          "output": 748969092,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-9-900",
+    "layout_id": "2a0c486a77249b3310eb59d5212495ce5f211d1d2858ec8ac7a4bb7db016fca1",
+    "objective_ns": 2763328027,
+    "planned_bytes": 13031509392,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 25048219744,
+        "memory": {
+          "argument": 8788121732,
+          "temp": 15721966424,
+          "output": 538131588,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14540616288,
+        "memory": {
+          "argument": 8788121732,
+          "temp": 5214362968,
+          "output": 538131588,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-10-300",
+    "layout_id": "775df377c2f38013f5608330af67d45ef3aec8920ceb1b15cbf331299542e296",
+    "objective_ns": 6227515436,
+    "planned_bytes": 13635812368,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 15333045088,
+        "memory": {
+          "argument": 10051512708,
+          "temp": 4925975896,
+          "output": 355556484,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 15332969824,
+        "memory": {
+          "argument": 10051512708,
+          "temp": 4925900632,
+          "output": 355556484,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      }
+    ],
+    "attempts": [],
+    "final": "over_budget",
+    "fraction": null
+  },
+  {
+    "name": "sft8-cp_sat-4-3600",
+    "layout_id": "75753d960a7acce8de119fb1699a3d5f71dd4a461855a1fb588ca19744167443",
+    "objective_ns": 2467496684,
+    "planned_bytes": 13011896336,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 22977463776,
+        "memory": {
+          "argument": 6636091396,
+          "temp": 16170086744,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14646401760,
+        "memory": {
+          "argument": 6636091396,
+          "temp": 7839024728,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-5-3600",
+    "layout_id": "99c96d5888ff01529ad9d87b9f966efd556ddf976c6fc99f3ce3410a0f10426f",
+    "objective_ns": 2471104009,
+    "planned_bytes": 11857072980,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 24532196320,
+        "memory": {
+          "argument": 5873353476,
+          "temp": 18487557208,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "temporaries alone exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14624857824,
+        "memory": {
+          "argument": 5873353476,
+          "temp": 8580218712,
+          "output": 171285636,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  },
+  {
+    "name": "sft8-cp_sat-8-3600",
+    "layout_id": "0f8e10bbef74a281517a38ab3360f3dac5373fcf5342b1d406786a3d9027a6ff",
+    "objective_ns": 2109538946,
+    "planned_bytes": 10519958000,
+    "compiled": [
+      {
+        "schedule": "compiled",
+        "compiled_bytes": 23426846432,
+        "memory": {
+          "argument": 8134801412,
+          "temp": 14800829016,
+          "output": 491216004,
+          "alias": 0
+        },
+        "reason": "inputs, outputs and temporaries exceed cap"
+      },
+      {
+        "schedule": "sync",
+        "compiled_bytes": 14458854368,
+        "memory": {
+          "argument": 8134801412,
+          "temp": 5832836952,
+          "output": 491216004,
+          "alias": 0
+        },
+        "reason": "fit"
+      }
+    ],
+    "attempts": [],
+    "final": "ok",
+    "fraction": 0.87
+  }
+]

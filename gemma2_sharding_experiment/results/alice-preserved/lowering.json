@@ -1,0 +1,76 @@
+{
+  "before": {
+    "auto": [
+      [
+        "reshape",
+        "{devices=[1,4,2]<=[2,4]T(1,0)}",
+        "{devices=[1,2,4]<=[8] last_tile_dim_replicate}",
+        69
+      ]
+    ],
+    "shardy": [
+      [
+        "convert_element_type",
+        "{devices=[2,1,4]<=[8]}",
+        "{devices=[1,2,4]<=[8] last_tile_dim_replicate}",
+        69
+      ]
+    ],
+    "spmd": {
+      "gather": 69,
+      "dot bf16[2,32,4608] bf16[36864,4608]": 69,
+      "dot bf16[2,32,8] bf16[36864,8]": 1,
+      "reduction": 23,
+      "dot bf16[2,32,2304] bf16[2304,36864]": 22,
+      "dot bf16[2,32,16] bf16[36864,16]": 22
+    }
+  },
+  "fixed": {
+    "auto": [
+      [
+        "custom-call",
+        "{devices=[1,4,2]<=[2,4]T(1,0)}",
+        "{devices=[1,2,4]<=[8] last_tile_dim_replicate}",
+        69
+      ]
+    ],
+    "shardy": [
+      [
+        "custom-call",
+        "{devices=[1,4,2]<=[2,4]T(1,0)}",
+        "{devices=[1,2,4]<=[8] last_tile_dim_replicate}",
+        69
+      ]
+    ],
+    "spmd": {
+      "dot bf16[2,32,2304] bf16[36864,2304]": 69,
+      "reduction": 114,
+      "dot bf16[2,32,8] bf16[36864,8]": 23,
+      "dot bf16[2,32,2304] bf16[2304,36864]": 22
+    }
+  },
+  "sync": {
+    "auto": [
+      [
+        "custom-call",
+        "{devices=[1,4,2]<=[2,4]T(1,0)}",
+        "{devices=[1,2,4]<=[8] last_tile_dim_replicate}",
+        69
+      ]
+    ],
+    "shardy": [
+      [
+        "custom-call",
+        "{devices=[1,4,2]<=[2,4]T(1,0)}",
+        "{devices=[1,2,4]<=[8] last_tile_dim_replicate}",
+        69
+      ]
+    ],
+    "spmd": {
+      "dot bf16[2,32,2304] bf16[36864,2304]": 69,
+      "reduction": 114,
+      "dot bf16[2,32,8] bf16[36864,8]": 23,
+      "dot bf16[2,32,2304] bf16[2304,36864]": 22
+    }
+  }
+}
