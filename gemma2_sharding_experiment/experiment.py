@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 from typing import NamedTuple
 
@@ -66,7 +67,25 @@ def trial_dir(run, mesh, arm, solver, seed, workload="sft"):
 
 def price_path(mesh, workload):
     kind = "sft" if workload == "sft" else "inference"
-    return HERE / "alice-prices" / f"{kind}-{mesh}.json"
+    profile = os.environ.get("ALICE_PRICE_PROFILE", "campaign")
+    if profile == "campaign":
+        return HERE / "alice-prices" / f"{kind}-{mesh}.json"
+    if profile not in ("volta", "volta-pinned"):
+        raise ValueError(f"Unknown ALICE_PRICE_PROFILE {profile!r}")
+    expected = HERE / "calibration" / "volta" / "SHA256SUMS"
+    installed = Path(sys.prefix) / "alice-wheel-sha256.txt"
+    def pjrt_hashes(path):
+        return {line.split()[0] for line in path.read_text().splitlines()
+                if "jax_cuda12_pjrt-" in line}
+
+    if installed.exists() and pjrt_hashes(installed) != pjrt_hashes(expected):
+        raise ValueError("The Volta profile needs the matching layout-cost wheel set. "
+                         "Use a separate environment for the campaign release.")
+    if mesh == "8" and workload == "inference-long":
+        kind = workload
+    if mesh == "8" and workload == "sft" and profile == "volta-pinned":
+        kind = "sft-pinned"
+    return HERE / "calibration" / "volta" / f"{kind}-{mesh}.json"
 
 
 def optimizer_for(mesh, arm="exact", *, workload="sft", model_path=None):

@@ -11,9 +11,11 @@ Inference runs the original dot-based prefill and decode. The prompt fixtures ar
 
 SFT uses one BF16, rank-16 LoRA AdamW update. Each step uses two microbatches of two 128-token sequences. Check finite loss and gradient norm, one optimizer update, and changes to all 322 adapter B matrices.
 
-## Pilot results
+## Ten-seed results
 
-[Three-seed timings, solver scores, swarm plots and output stability](results/alice/README.md) include all seven workload and GPU combinations. Each row in [the checkpoint table](results/alice/alice.csv) references its physical replay through `replay_id`. Repeated layouts share the same five timing samples. A layout above the compiled memory limit retains its objective and has no GPU time.
+[Ten-seed timings, solver scores, paired plots and output stability](results/alice-10/README.md) include all seven workload and GPU combinations. Each row in [the checkpoint table](results/alice-10/alice.csv) references its physical replay through `replay_id`. Repeated layouts share the same five timing samples. A layout above the compiled memory limit retains its objective and has no GPU time.
+
+The [three-seed pilot](results/alice/README.md) is archived separately. The [long-prompt comparison](results/alice-10/LONG.md) explains why similar scores produced different GPU times. The [candidate cost calibration](calibration/volta/README.md) is a retrospective check on frozen layouts. It does not replace the original solver scores in the figures.
 
 ## Environment and inputs
 

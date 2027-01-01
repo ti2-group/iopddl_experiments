@@ -60,8 +60,10 @@ def submit(args, selection, replay_nodes):
     settings.update(checkpoint=str(checkpoint), python=sys.executable, layout="packed-checkpoints-v2",
                     workloads=list(workloads), meshes=list(meshes), solvers=list(solvers),
                     replay_meshes=list(replay_nodes))
+    settings["price_profile"] = os.environ.get("ALICE_PRICE_PROFILE", "campaign")
     if record.is_file():
         previous = read(record)
+        previous.setdefault("price_profile", "campaign")
         previous.setdefault("cpu_memory", "256G")  # Memory in earlier submission records.
         if previous != settings:
             raise ValueError(f"{run} already has a different Slurm submission")
