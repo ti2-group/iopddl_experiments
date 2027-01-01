@@ -21,6 +21,12 @@ class ProfileTest(TestCase):
             self.assertEqual(price_path("4", "inference-short").name, "inference-4.json")
             self.assertEqual(price_path("8", "sft").name, "sft-8.json")
 
+    def test_revised(self):
+        with patch.dict(os.environ, ALICE_PRICE_PROFILE="volta-revised"), patch("sys.prefix", "/nonexistent"):
+            self.assertEqual(price_path("8", "sft").name, "sft-revised-8.json")
+            self.assertEqual(price_path("4", "sft").name, "sft-4.json")
+            self.assertEqual(price_path("8", "inference-long").name, "inference-long-8.json")
+
     def test_map(self):
         source = {
             "reference_plan": {

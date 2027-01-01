@@ -62,7 +62,15 @@ def main():
     assert split == load(HERE / "sft-8.json")
     sft["compiler_prices"][PREFIX + "PIN_CONTRACTION_INPUTS"] = 1
     assert sft == load(HERE / "sft-pinned-8.json")
-    print("Verified 86 kernel measurements and all six model snapshots")
+    for group, seconds in (("FLAT", 1.4785), ("HOST", 2.568)):
+        key = PREFIX + f"SHARED_K_{group}_NS_PER_BYTE"
+        split["compiler_prices"][key] = seconds * 1e9 / 46 / (4608 * 36864 * 2)
+    network = load(BASE / "inference-8.json")["compiler_prices"]
+    for field in ("ALPHA", "BETA"):
+        key = PREFIX + "FLAT_ALL_TO_ALL_" + field
+        split["compiler_prices"][key] = [network[key][0] / 1.6]
+    assert split == load(HERE / "sft-revised-8.json")
+    print("Verified 86 kernel measurements and all seven model snapshots")
 
 
 if __name__ == "__main__":
